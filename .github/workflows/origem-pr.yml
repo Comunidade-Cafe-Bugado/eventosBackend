@@ -1,0 +1,31 @@
+name: Origem do PR
+
+# A main so recebe PRs da develop ou, em correcao urgente, de uma branch hotfix/*.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  origem:
+    name: Origem do PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confere se o PR vem da develop ou de um hotfix
+        env:
+          ORIGEM: ${{ github.head_ref }}
+          REPO_ORIGEM: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$REPO_ORIGEM" = "$GITHUB_REPOSITORY" ]; then
+            case "$ORIGEM" in
+              develop|hotfix/?*)
+                echo "Origem aceita: $ORIGEM"
+                exit 0
+                ;;
+            esac
+          fi
+          echo "::error::A main so recebe PRs da develop ou de hotfix/*. Mude o destino deste PR para a develop."
+          exit 1
