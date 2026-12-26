@@ -19,8 +19,8 @@ class Settings(BaseSettings):
 
     # GitHub
     GITHUB_TOKEN: str = ""
-    GITHUB_REPO: str = "cafebugado/agendas_eventos"
-    GITHUB_REPO_BACKEND: str = "cafebugado/backendEventos"
+    GITHUB_REPO: str = "Comunidade-Cafe-Bugado/eventos"
+    GITHUB_REPO_BACKEND: str = "Comunidade-Cafe-Bugado/eventosBackend"
 
     # Observability
     @field_validator("LOG_LEVEL", mode="before")

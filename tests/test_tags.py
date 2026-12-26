@@ -53,7 +53,7 @@ async def test_set_and_get_event_tags(client: AsyncClient, db_session: AsyncSess
 
     event_payload = {
         "nome": "Evento Tags",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -82,7 +82,7 @@ async def test_get_all_event_tags_map_is_public(client: AsyncClient, db_session:
 
     event_payload = {
         "nome": "Evento Tags Map",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -116,7 +116,7 @@ async def test_participant_can_set_tags_only_on_own_event(client: AsyncClient, d
 
     event_payload = {
         "nome": "Evento com Tags do Participante",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
