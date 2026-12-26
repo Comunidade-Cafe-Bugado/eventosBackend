@@ -127,6 +127,6 @@ async def test_sitemap_returns_valid_xml_with_only_published_events(
     namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
     urls = [element.text for element in root.findall("sm:url/sm:loc", namespace)]
 
-    assert "https://agendas-eventos.vercel.app/" in urls
-    assert "https://agendas-eventos.vercel.app/eventos/meetup-python" in urls
-    assert "https://agendas-eventos.vercel.app/eventos/evento-rascunho" not in urls
+    assert "https://eventos.cafebugado.com.br/" in urls
+    assert "https://eventos.cafebugado.com.br/eventos/meetup-python" in urls
+    assert "https://eventos.cafebugado.com.br/eventos/evento-rascunho" not in urls

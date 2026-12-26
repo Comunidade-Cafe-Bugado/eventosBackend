@@ -14,7 +14,7 @@
 - [ ] `pytest --cov=app --cov-report=term-missing` passando
 - [ ] Commits seguem Conventional Commits
 - [ ] Titulo da PR no padrao Conventional Commits
-- [ ] Branch criada no `cafebugado/eventosBackend` (PRs de fork nao sao aceitas)
+- [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` (PRs de fork nao sao aceitas)
 - [ ] Inclui migracao Alembic, se houve mudanca de schema
 - [ ] PR aponta para `develop` (ou `main`, apenas em `hotfix/*`)
 

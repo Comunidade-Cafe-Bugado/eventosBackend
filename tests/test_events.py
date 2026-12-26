@@ -20,7 +20,7 @@ def auth_headers(token: str) -> dict[str, str]:
 async def test_create_event_requires_auth(client: AsyncClient):
     payload = {
         "nome": "Meetup Python",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -35,7 +35,7 @@ async def test_create_event_generates_slug(client: AsyncClient, db_session: Asyn
 
     payload = {
         "nome": "Meetup Python",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -54,7 +54,7 @@ async def test_create_event_duplicate_name_returns_conflict(client: AsyncClient,
 
     payload = {
         "nome": "Meetup Python",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -76,7 +76,7 @@ async def test_update_event_duplicate_name_returns_conflict(client: AsyncClient,
     await set_user_role(db_session, user_id, Role.MODERADOR)
 
     base_payload = {
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -109,7 +109,7 @@ async def test_get_published_events_is_public(client: AsyncClient, db_session: A
 
     payload = {
         "nome": "Evento Publico",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -127,7 +127,7 @@ async def test_list_events_supports_pagination_and_filters(client: AsyncClient, 
     await set_user_role(db_session, user_id, Role.MODERADOR)
 
     base_payload = {
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -171,7 +171,7 @@ async def test_list_events_filters_by_current_user(client: AsyncClient, db_sessi
     await set_user_role(db_session, other_user_id, Role.PARTICIPANTE)
 
     base_payload = {
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -210,7 +210,7 @@ async def test_list_events_participant_is_always_scoped_to_current_user(
     await set_user_role(db_session, other_user_id, Role.PARTICIPANTE)
 
     base_payload = {
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -257,7 +257,7 @@ async def test_participant_event_goes_to_review_and_can_be_approved(
 
     payload = {
         "nome": "Evento para Revisao",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -300,7 +300,7 @@ async def test_admin_can_reject_event_and_participant_still_sees_it(
 
     payload = {
         "nome": "Evento Recusavel",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -336,7 +336,7 @@ async def test_reject_event_requires_motivo(client: AsyncClient, db_session: Asy
 
     payload = {
         "nome": "Evento Sem Motivo",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -364,7 +364,7 @@ async def test_approve_event_clears_motivo_recusa(client: AsyncClient, db_sessio
 
     payload = {
         "nome": "Evento Recusado Depois Aprovado",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -396,7 +396,7 @@ async def test_participant_can_edit_own_published_event_and_it_returns_to_review
 
     payload = {
         "nome": "Evento do Participante",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -430,7 +430,7 @@ async def test_participant_can_edit_own_rejected_event_and_it_returns_to_review(
 
     payload = {
         "nome": "Evento Recusado",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -469,7 +469,7 @@ async def test_participant_cannot_edit_event_created_by_another_participant(
 
     payload = {
         "nome": "Evento de Outra Conta",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -495,7 +495,7 @@ async def test_participant_cannot_edit_event_waiting_for_review(
 
     payload = {
         "nome": "Evento Em Analise",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -524,7 +524,7 @@ async def test_moderator_cannot_publish_event_waiting_for_review(
 
     payload = {
         "nome": "Evento Pendente",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -631,7 +631,7 @@ async def test_get_event_by_slug(client: AsyncClient, db_session: AsyncSession):
 
     payload = {
         "nome": "Evento Slug",
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",
@@ -659,7 +659,7 @@ async def test_get_public_event_stats_is_public(client: AsyncClient, db_session:
     await set_user_role(db_session, user_id, Role.MODERADOR)
 
     base_payload = {
-        "data_evento": "25/12/2026",
+        "data_evento": "25/12/2099",
         "horario": "19:00",
         "dia_semana": "Sexta",
         "link": "https://example.com",

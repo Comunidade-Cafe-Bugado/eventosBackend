@@ -41,7 +41,7 @@ git push -u origin feat/nome-da-feature
 ### PRs de fork nao sao aceitas
 
 Contribuicoes sao feitas apenas por membros do time, a partir de branches do proprio
-repositorio `cafebugado/eventosBackend`. **PRs abertas a partir de fork nao sao aceitas.**
+repositorio `Comunidade-Cafe-Bugado/eventosBackend`. **PRs abertas a partir de fork nao sao aceitas.**
 
 Motivos:
 - todos do time tem acesso de escrita, entao o fork nao e necessario;
@@ -61,7 +61,7 @@ Tres camadas garantem a regra:
    precisa ser renovada antes disso por um admin:
 
    ```bash
-   gh api -X PUT repos/cafebugado/eventosBackend/interaction-limits \
+   gh api -X PUT repos/Comunidade-Cafe-Bugado/eventosBackend/interaction-limits \
      -f limit=collaborators_only -f expiry=six_months
    ```
 
@@ -77,7 +77,7 @@ convida-lo como colaborador do repositorio.
 Se o seu clone aponta para um fork, troque o `origin` para o repositorio principal:
 
 ```bash
-git remote set-url origin https://github.com/cafebugado/eventosBackend.git
+git remote set-url origin https://github.com/Comunidade-Cafe-Bugado/eventosBackend.git
 git fetch origin
 ```
 
@@ -223,7 +223,7 @@ depois. Por isso:
   pegam.
   - **No commit** (hook do pre-commit): bloqueia o commit que contem um segredo. A
     primeira execucao demora alguns minutos, porque o pre-commit compila o gitleaks.
-  - **No CI** (job `gitleaks`): repete a checagem nos commits do PR, porque o hook local
+  - **No CI** (job `gitleaks`): repete a checagem no historico da branch, porque o hook local
     pode ser pulado com `--no-verify`.
 - No GitHub, o **secret scanning** e o **push protection** tambem estao ativos: o push
   com um segredo de provedor conhecido e recusado.
@@ -241,7 +241,7 @@ permitidos no `.gitleaks.toml` no proprio PR.
 - [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 55%).
 - [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente.
 - [ ] Commits seguem Conventional Commits.
-- [ ] Branch criada no `cafebugado/eventosBackend` com um dos prefixos acima (nao em fork).
+- [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` com um dos prefixos acima (nao em fork).
 - [ ] Titulo da PR no padrao Conventional Commits (ex.:
       `refactor(tags): injeta services via Depends (T08)`).
 - [ ] PR aponta para `develop` (ou `main`, apenas em `hotfix/*`).
@@ -279,7 +279,7 @@ os comandos equivalentes via GitHub CLI sao:
 
 ```bash
 # develop (strict=true)
-gh api repos/cafebugado/eventosBackend/branches/develop/protection \
+gh api repos/Comunidade-Cafe-Bugado/eventosBackend/branches/develop/protection \
   --method PUT \
   -H "Accept: application/vnd.github+json" \
   -F required_status_checks[strict]=true \

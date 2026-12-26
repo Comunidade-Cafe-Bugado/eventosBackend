@@ -21,7 +21,8 @@ async def _get(
 ) -> httpx.Response:
 
     try:
-        response = await client.get(url, **kwargs)  # type: ignore[arg-type]
+        # O GitHub responde 301 quando um repositorio muda de nome ou de dono.
+        response = await client.get(url, follow_redirects=True, **kwargs)  # type: ignore[arg-type]
         response.raise_for_status()
 
     except httpx.HTTPStatusError as exc:
