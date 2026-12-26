@@ -25,7 +25,7 @@ log, resposta HTTP e Sentry pelo `request_id`, e o que ainda não está coberto.
 Todas as ferramentas sao open source (ou rodam sobre software open source com tier
 gratuito) e funcionam em modo **push** — ou seja, o proprio processo da API envia os
 dados para fora no momento em que algo acontece. Isso é importante porque o backend
-roda como **function serverless na Vercel** ([vercel.json](../vercel.json)): nao existe
+roda como **function serverless na Vercel** (sem `vercel.json`: a Vercel detecta o `api/index.py`): nao existe
 um processo de longa duracao no ar para ser "raspado" (scrape) por ferramentas como
 Prometheus tradicional — por isso essas 3 ferramentas foram escolhidas especificamente
 por serem compativeis com esse modelo.

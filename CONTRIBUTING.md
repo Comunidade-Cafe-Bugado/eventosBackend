@@ -1,14 +1,16 @@
 # Guia de contribuicao
 
 Este documento descreve o fluxo de branches, o padrao de commits e o checklist de
-qualidade usados neste repositorio. Vale para qualquer pessoa do time.
+qualidade usados neste repositorio. Vale para qualquer pessoa do time e complementa o
+[guia da organizacao](https://github.com/Comunidade-Cafe-Bugado/.github/blob/main/CONTRIBUTING.md).
 
 ## Fluxo de branches
 
 - **`main`** — producao. So recebe merge vindo de `develop` (ou de um `hotfix/*` em caso
-  de correcao urgente). Protegida: exige Pull Request + CI verde, sem push direto.
-- **`develop`** — integracao. Branch-base para novas features/correcoes. Tambem
-  protegida: exige Pull Request + CI verde.
+  de correcao urgente). Protegida: exige Pull Request, CI verde e 2 aprovacoes.
+- **`develop`** — integracao e branch padrao. Base para novas features/correcoes. Tambem
+  protegida: exige Pull Request, CI verde e 1 aprovacao.
+
 Branches de trabalho sao criadas a partir de `develop` e usam um prefixo alinhado aos
 tipos do Conventional Commits:
 
@@ -52,9 +54,8 @@ Motivos:
 
 Tres camadas garantem a regra:
 
-1. **Pull requests: Collaborators only** (*Settings > General > Features > Pull
-   requests*): so colaboradores do repositorio conseguem abrir PR. Configuracao
-   permanente.
+1. **Issues e pull requests: Collaborators only** (*Settings > General > Features*): so
+   quem tem acesso de escrita consegue abrir issue ou PR. Configuracao permanente.
 2. **Interaction limits: Limit to repository collaborators** (*Settings > Moderation
    options > Interaction limits*): quem nao e colaborador nao consegue comentar, revisar,
    reagir nem abrir issue. Configuracao **temporaria**: a atual expira em **2027-06-10** e
@@ -71,8 +72,9 @@ Tres camadas garantem a regra:
    codigo da PR. E a barreira versionada no repositorio: cobre um colaborador abrindo PR a
    partir do proprio fork e o caso de as configuracoes acima serem desligadas por engano.
 
-Para alguem novo contribuir (inclusive para revisar PRs), um admin precisa primeiro
-convida-lo como colaborador do repositorio.
+Para alguem novo contribuir (inclusive para revisar PRs), um lider do projeto precisa
+primeiro inclui-lo no time `backend-python`. A organizacao exige verificacao em duas
+etapas no GitHub.
 
 Se o seu clone aponta para um fork, troque o `origin` para o repositorio principal:
 
@@ -206,9 +208,7 @@ Como tratar os PRs:
   hora, feche o PR comentando `@dependabot ignore this minor version`.
 
 Alertas de seguranca aparecem em *Security > Dependabot*. Os PRs automaticos de seguranca
-ficam desligados de proposito: o GitHub os abre contra a branch padrao (`main`), o que
-fura o fluxo `develop` -> `main`. Quando houver alerta, a correcao vem pela `develop` (ou
-por um `hotfix/*`, se for urgente).
+estao desligados: a correcao vem pela `develop` (ou por um `hotfix/*`, se for urgente).
 
 ## Segredos e credenciais
 
@@ -238,7 +238,7 @@ permitidos no `.gitleaks.toml` no proprio PR.
 - [ ] `ruff check app tests` sem erros.
 - [ ] `ruff format --check app tests` sem erros (corrija com `ruff format app tests`).
 - [ ] `mypy app` sem erros.
-- [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 55%).
+- [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 65%).
 - [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente.
 - [ ] Commits seguem Conventional Commits.
 - [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` com um dos prefixos acima (nao em fork).
@@ -249,49 +249,22 @@ permitidos no `.gitleaks.toml` no proprio PR.
 - [ ] Issue referenciada com `Refs #N` quando a PR resolve so parte dela, ou `Closes #N`
       quando resolve a issue inteira.
 
-## Configuracao de branch protection (referencia)
+## Regras das branches (referencia)
 
-As regras abaixo sao aplicadas via GitHub (Settings > Branches), tanto em `main` quanto
-em `develop`:
+As regras ficam em *Settings > Rules > Rulesets* ("Proteger develop" e "Proteger main"):
 
-- Exigir Pull Request antes de merge (minimo 1 aprovacao).
-- Exigir que os status checks `same-repo`, `test`, `docker-build` e `commitlint` estejam
-  verdes.
-- Bloquear push direto e force-push/delete da branch.
+| Regra | `develop` | `main` |
+|---|---|---|
+| Aprovacoes | 1 | 2 |
+| Forma de merge | squash | merge commit |
+| De onde vem o PR | branches de trabalho | `develop` ou `hotfix/*` |
 
-Diferenca entre as duas branches:
+Nas duas, os checks `Vercel`, `test`, `docker-build`, `commitlint`, `same-repo` e `gitleaks`
+precisam estar verdes, e push forcado e exclusao da branch sao bloqueados. Os
+administradores do repositorio podem dispensar as regras; use so quando for necessario.
 
-- **`develop`**: exige que a branch do PR esteja atualizada com a base antes do merge
-  (`strict`). E aqui que os PRs de feature se cruzam, entao o CI precisa rodar sobre a
-  versao mais recente da `develop`.
-- **`main`**: **nao** exige branch atualizada. Cada release (`develop` -> `main`) cria na
-  `main` um commit de merge que nao existe na `develop`. Com o `strict` ligado, o release
-  seguinte travaria em "This branch is out-of-date", e o botao **Update branch** falharia,
-  porque a `develop` so aceita mudancas via PR. O commit de merge nao altera nenhum arquivo,
-  entao nao ha risco em dispensar a regra. O CI do PR continua rodando sobre o resultado do
-  merge com a `main`.
+O workflow `origem-pr.yml` confere de onde vem cada PR para a `main`.
 
-Por causa disso, **todo hotfix precisa ser levado tambem para a `develop`** (veja "Fluxo de
-branches"). A regra de branch atualizada nao obriga mais ninguem a lembrar disso.
-
-Se precisar aplicar/reconfigurar manualmente (requer permissao de admin no repositorio),
-os comandos equivalentes via GitHub CLI sao:
-
-```bash
-# develop (strict=true)
-gh api repos/Comunidade-Cafe-Bugado/eventosBackend/branches/develop/protection \
-  --method PUT \
-  -H "Accept: application/vnd.github+json" \
-  -F required_status_checks[strict]=true \
-  -f "required_status_checks[contexts][]=same-repo" \
-  -f "required_status_checks[contexts][]=test" \
-  -f "required_status_checks[contexts][]=docker-build" \
-  -f "required_status_checks[contexts][]=commitlint" \
-  -F enforce_admins=true \
-  -F "required_pull_request_reviews[required_approving_review_count]=1" \
-  -F restrictions=null \
-  -F allow_force_pushes=false \
-  -F allow_deletions=false
-
-# main: mesmo comando trocando `develop` por `main` no path e usando strict=false
-```
+Cada release cria na `main` um commit de merge que nao existe na `develop`. Isso e esperado
+e nao altera nenhum arquivo. Ja **todo hotfix precisa ser levado tambem para a `develop`**
+(veja "Fluxo de branches").
