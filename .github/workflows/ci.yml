@@ -13,7 +13,7 @@ jobs:
       - name: Bloqueia PR de fork
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
         run: |
-          echo "::error::PRs de fork nao sao aceitas. Crie a branch no cafebugado/eventosBackend (ver CONTRIBUTING.md)."
+          echo "::error::PRs de fork nao sao aceitas. Crie a branch no Comunidade-Cafe-Bugado/eventosBackend (ver CONTRIBUTING.md)."
           exit 1
 
   gitleaks:
@@ -25,13 +25,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Usa o programa direto: a gitleaks-action exige licenca em organizacoes.
       - name: Procura credenciais (gitleaks)
-        uses: gitleaks/gitleaks-action@v3
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: .gitleaks.toml
-          GITLEAKS_VERSION: "8.30.1"
-          GITLEAKS_ENABLE_COMMENTS: "false"
+          VERSION: "8.30.1"
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          file="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$file" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/$file"
+          echo "$SHA256  $RUNNER_TEMP/$file" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git . --config .gitleaks.toml --redact --no-banner
 
   test:
     runs-on: ubuntu-latest

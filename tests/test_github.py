@@ -49,6 +49,19 @@ async def test_github_connection_error():
     assert exc.value.message == "Falha ao consultar a API do GitHub"
 
 
+@pytest.mark.asyncio
+async def test_github_follows_redirect_when_repo_moves():
+    def handler(request):
+        if request.url.path == "/repos/dono-antigo/repo":
+            return httpx.Response(301, headers={"Location": "https://api.github.com/repositories/1"})
+        return httpx.Response(200, json={"path": request.url.path})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        response = await _get(client, "https://api.github.com/repos/dono-antigo/repo")
+
+    assert response.json() == {"path": "/repositories/1"}
+
+
 pytestmark = pytest.mark.asyncio
 
 

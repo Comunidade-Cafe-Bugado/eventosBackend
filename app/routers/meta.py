@@ -12,7 +12,7 @@ from app.services.evento_service import EventoService
 
 router = APIRouter(tags=["meta"])
 
-_BASE_URL = "https://agendas-eventos.vercel.app"
+_BASE_URL = "https://eventos.cafebugado.com.br"
 
 
 @router.get("/health")
@@ -61,7 +61,7 @@ async def get_sitemap(db: AsyncSession = Depends(get_db)) -> Response:
     service = EventoService(db)
     eventos = await service.get_published_events()
 
-    static_paths = ["/", "/eventos", "/comunidades", "/contribuidores", "/galeria"]
+    static_paths = ["/", "/eventos", "/sobre", "/galeria", "/contato"]
     now = datetime.utcnow().strftime("%Y-%m-%d")
 
     urls = []
