@@ -3,6 +3,7 @@
 //   node .github/discord/notify.mjs          → trata o evento do workflow (GITHUB_EVENT_NAME)
 //   node .github/discord/notify.mjs health   → verifica /health de produção e desenvolvimento
 //   node .github/discord/notify.mjs weekly   → resumo semanal
+//   node .github/discord/notify.mjs release vX.Y.Z → anuncia uma release já criada
 //
 // Variáveis: DISCORD_CONFIG (vars), DISCORD_WEBHOOKS e DISCORD_BOT_TOKEN (secrets), GITHUB_TOKEN.
 // Documentação: .github/discord/README.md
@@ -550,6 +551,10 @@ try {
   const mode = process.argv[2];
   if (mode === 'health') await health();
   else if (mode === 'weekly') await weekly();
+  else if (mode === 'release') {
+    const release = await github(`/repos/${REPO}/releases/tags/${process.argv[3]}`);
+    await onRelease({ action: 'published', release });
+  }
   else {
     const event = process.env.GITHUB_EVENT_NAME;
     const handler = HANDLERS[event];

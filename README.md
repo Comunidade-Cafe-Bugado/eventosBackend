@@ -3,7 +3,7 @@
 [![CI](https://github.com/Comunidade-Cafe-Bugado/eventosBackend/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Comunidade-Cafe-Bugado/eventosBackend/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-API que concentra as regras de negócio da agenda de eventos da Comunidade Café Bugado. É usada pelo [painel administrativo](https://github.com/cafebugado/eventosPainelAdminAngular).
+API que concentra as regras de negócio da agenda de eventos da Comunidade Café Bugado. É usada pelo [painel administrativo](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdminAngular).
 
 **Documentação interativa: [v2.backendeventoscfb.cafebugado.com.br/docs](https://v2.backendeventoscfb.cafebugado.com.br/docs)**
 
@@ -21,7 +21,7 @@ Python, FastAPI, SQLAlchemy, Alembic, Supabase (banco, login e arquivos), Pytest
 
 ## Como rodar
 
-Você precisa do [Python](https://www.python.org/) 3.12 e das credenciais de desenvolvimento, que são liberadas pelos líderes do projeto.
+Você precisa do [Python](https://www.python.org/) 3.12 e das credenciais de desenvolvimento, que você pede a quem lidera o projeto.
 
 ```bash
 git clone https://github.com/Comunidade-Cafe-Bugado/eventosBackend.git
