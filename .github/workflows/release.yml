@@ -116,3 +116,13 @@ jobs:
             --target "$HEAD_SHA" \
             --title "$NEXT" \
             --notes-file notes.md
+
+      # Uma release criada com o token do Actions não dispara o discord-notify.yml.
+      - name: Avisar no Discord
+        if: steps.version.outputs.bump != 'none'
+        run: node .github/discord/notify.mjs release "$NEXT"
+        env:
+          NEXT: ${{ steps.version.outputs.next }}
+          DISCORD_CONFIG: ${{ vars.DISCORD_CONFIG || secrets.DISCORD_CONFIG }}
+          DISCORD_WEBHOOKS: ${{ secrets.DISCORD_WEBHOOKS }}
+          GITHUB_TOKEN: ${{ github.token }}
