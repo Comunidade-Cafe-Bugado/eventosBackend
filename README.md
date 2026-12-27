@@ -58,7 +58,15 @@ Encontrou um problema? Quem é do time pode abrir uma [issue](https://github.com
 
 ## Autores
 
-- Dario Reis ([@darioreisjr](https://github.com/darioreisjr))
+- Dario Reis ([@darioreisjr](https://github.com/darioreisjr), [@darioreispro](https://github.com/darioreispro))
+- Julia Krisnarane ([@krisnarane](https://github.com/krisnarane)), líder do projeto
+- Medeiros ([@LMed3ir0s](https://github.com/LMed3ir0s))
+- Raiza Cunha ([@raizacunhaa](https://github.com/raizacunhaa))
+- Jessica Pereira ([@jessiepsx](https://github.com/jessiepsx))
+- Vitória ([@vihari2](https://github.com/vihari2))
+- Yago Pereira ([@YagoSantoss](https://github.com/YagoSantoss))
+- Café Bugado ([@cafebugado](https://github.com/cafebugado))
+- Ingrid Xisto ([@Ingridxisto](https://github.com/Ingridxisto))
 
 Veja também [todas as pessoas que contribuíram](https://github.com/Comunidade-Cafe-Bugado/eventosBackend/graphs/contributors).
 
