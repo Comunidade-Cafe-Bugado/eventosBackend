@@ -17,7 +17,8 @@ Só observa eventos: não roda código de PR, não altera o repositório e nunca
 
 ## Arquivos
 
-- `workflows/discord-notify.yml`: eventos de issues, PRs, reviews, CI (`workflow_run`), deploys (`deployment_status`), push e release.
+- `workflows/discord-notify.yml`: eventos de issues, PRs, reviews, CI (`workflow_run`), deploys (`deployment_status`), push e release criada à mão.
+- `workflows/release.yml`: anuncia a release automática com `notify.mjs release vX.Y.Z`.
 - `workflows/discord-health.yml`: verifica o `/health` da API de produção a cada 5 min e avisa só quando o estado muda.
 - `workflows/discord-weekly.yml`: resumo semanal.
 - `discord/notify.mjs`: lógica de cada evento. `discord/lib.mjs`: funções puras, testadas em `lib.test.mjs`.
