@@ -108,7 +108,8 @@ chore(ci): adiciona job de validacao de commits
 ```
 
 O CI valida automaticamente (job `commitlint`) que os commits de um Pull Request seguem
-esse padrao, usando o [Commitizen](https://commitizen-tools.github.io/commitizen/).
+esse padrao, usando o [Commitizen](https://commitizen-tools.github.io/commitizen/). O check
+`pr-title` confere o titulo do PR com os mesmos tipos: para corrigir, basta editar o titulo.
 
 ### Configurando localmente (recomendado)
 
@@ -142,7 +143,8 @@ de versao a mao. Quando o CI passa num push na `main`, ele le os commits desde a
 
 Depois ele cria a tag no commit testado e publica a GitHub Release com a lista de mudancas.
 Por isso o tipo do commit importa: um `fix` escrito como `chore` nao gera versao. Na
-`develop`, o que conta e o titulo do PR, que vira a mensagem do commit no squash.
+`develop`, o que conta e o titulo do PR, que vira a mensagem do commit no squash. Mudanca
+incompativel leva `!` no titulo (`feat!: ...`).
 
 O `/docs` mostra o codigo do commit publicado, e nao o numero da versao. Localmente, mostra
 `dev`. O `CHANGELOG.md` guarda so o historico ate a v1.0.0.
@@ -230,8 +232,8 @@ As regras ficam em *Settings > Rules > Rulesets* ("Proteger develop" e "Proteger
 | Forma de merge | squash | merge commit |
 | De onde vem o PR | branches de trabalho | `develop` ou `hotfix/*` |
 
-Nas duas, os checks `Vercel`, `test`, `docker-build`, `commitlint`, `same-repo` e `gitleaks`
-precisam estar verdes, e push forcado e exclusao da branch sao bloqueados. Os
+Nas duas, os checks `Vercel`, `test`, `docker-build`, `commitlint`, `pr-title`, `same-repo` e
+`gitleaks` precisam estar verdes, e push forcado e exclusao da branch sao bloqueados. Os
 administradores do repositorio podem dispensar as regras; use so quando for necessario.
 
 O workflow `origem-pr.yml` confere de onde vem cada PR para a `main`.
