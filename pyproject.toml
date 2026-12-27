@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "backend-eventos"
-version = "1.0.0"
+# Fixa de proposito: a versao publicada e a tag criada pelo workflow release.yml.
+version = "0.0.0"
 description = "Backend API para agenda de eventos (FastAPI + Supabase Postgres)"
 requires-python = ">=3.11"
 dependencies = [
@@ -64,9 +65,5 @@ testpaths = ["tests"]
 fail_under = 65
 
 [tool.commitizen]
+# Usado so para validar mensagens de commit. As versoes saem do workflow release.yml.
 name = "cz_conventional_commits"
-tag_format = "v$version"
-version_scheme = "pep440"
-version_provider = "pep621"
-update_changelog_on_bump = true
-version_files = ["app/main.py:version="]
