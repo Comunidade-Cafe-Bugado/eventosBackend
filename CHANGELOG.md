@@ -1,3 +1,6 @@
+> Historico ate a v1.0.0. As versoes seguintes estao em
+> [Releases](https://github.com/Comunidade-Cafe-Bugado/eventosBackend/releases).
+
 ## v1.0.0 (2026-12-09)
 
 ### Feat

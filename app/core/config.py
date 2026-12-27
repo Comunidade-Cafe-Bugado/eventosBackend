@@ -41,6 +41,11 @@ class Settings(BaseSettings):
         default="development",
         validation_alias=AliasChoices("ENVIRONMENT", "VERCEL_ENV"),
     )
+    # Preenchido pela Vercel. Fica vazio localmente e em deploy feito fora do Git.
+    COMMIT_SHA: str = Field(
+        default="",
+        validation_alias=AliasChoices("COMMIT_SHA", "VERCEL_GIT_COMMIT_SHA"),
+    )
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     # OAuth
@@ -52,6 +57,11 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def app_version(self) -> str:
+        """Versao exibida no /docs: o commit publicado, ou "dev" quando nao ha commit."""
+        return self.COMMIT_SHA[:7] or "dev"
 
     @property
     def supabase_jwks_url(self) -> str:

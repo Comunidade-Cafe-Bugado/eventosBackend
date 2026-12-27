@@ -1,11 +1,10 @@
 name: release
 
-# Cria a tag vX.Y.Z e a GitHub Release quando a versao do pyproject.toml muda na main.
-# A versao e o CHANGELOG.md sao atualizados antes, por `cz bump --files-only` num PR de
-# release (ver CONTRIBUTING.md). Merge na main sem versao nova nao gera nada.
-
+# Roda depois do CI, e não no push: assim só commit testado vira versão.
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
 
 permissions:
@@ -17,61 +16,103 @@ concurrency:
 
 jobs:
   release:
+    # As condições ficam no job: um `exit 0` num passo encerra só aquele passo.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !github.event.repository.fork
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
 
-      - name: Le a versao do pyproject.toml
+      - name: Decidir a versão
         id: version
         run: |
-          version=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
-
-      - name: Verifica se a tag ja existe
-        id: check
-        env:
-          TAG: ${{ steps.version.outputs.tag }}
-        run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/$TAG" > /dev/null; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "A tag $TAG ja existe: nada a fazer."
+          LATEST=$(git tag --list 'v*.*.*' --sort=-version:refname --merged "$HEAD_SHA" | head -n1)
+          if [ -n "$LATEST" ]; then
+            RANGE="$LATEST..$HEAD_SHA"
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            LATEST="v0.0.0"
+            RANGE="$HEAD_SHA"
           fi
 
-      - name: Extrai as notas da versao do CHANGELOG.md
-        if: steps.check.outputs.exists == 'false'
+          SUBJECTS=$(git log "$RANGE" --no-merges --format='%s')
+          BODIES=$(git log "$RANGE" --no-merges --format='%b')
+
+          if echo "$SUBJECTS" | grep -qE '^[a-z]+(\([^)]*\))?!:' || echo "$BODIES" | grep -q '^BREAKING CHANGE'; then
+            BUMP=major
+          elif echo "$SUBJECTS" | grep -qE '^feat(\([^)]*\))?:'; then
+            BUMP=minor
+          elif echo "$SUBJECTS" | grep -qE '^(fix|perf|refactor)(\([^)]*\))?:'; then
+            BUMP=patch
+          else
+            echo "Nenhum feat, fix, perf, refactor ou mudança incompatível desde $LATEST. Sem release."
+            echo "bump=none" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          IFS=. read -r MAJOR MINOR PATCH <<< "${LATEST#v}"
+          case "$BUMP" in
+            major) MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+            minor) MINOR=$((MINOR + 1)); PATCH=0 ;;
+            patch) PATCH=$((PATCH + 1)) ;;
+          esac
+          NEXT="v$MAJOR.$MINOR.$PATCH"
+
+          if git rev-parse -q --verify "refs/tags/$NEXT" > /dev/null; then
+            echo "A tag $NEXT já existe."
+            exit 1
+          fi
+
+          {
+            echo "bump=$BUMP"
+            echo "latest=$LATEST"
+            echo "next=$NEXT"
+            echo "range=$RANGE"
+          } >> "$GITHUB_OUTPUT"
+          echo "$LATEST -> $NEXT ($BUMP)"
+
+      - name: Montar as notas
+        if: steps.version.outputs.bump != 'none'
         env:
-          TAG: ${{ steps.version.outputs.tag }}
+          RANGE: ${{ steps.version.outputs.range }}
+          LATEST: ${{ steps.version.outputs.latest }}
+          NEXT: ${{ steps.version.outputs.next }}
         run: |
-          python3 - <<'PY'
-          import os
+          section() {
+            local title="$1" pattern="$2" lines
+            lines=$(git log "$RANGE" --no-merges --format='- %s (%h)' | grep -E "^- ($pattern)" || true)
+            if [ -n "$lines" ]; then
+              printf '### %s\n\n%s\n\n' "$title" "$lines" >> notes.md
+            fi
+          }
+          : > notes.md
+          section 'Mudanças incompatíveis' '[a-z]+(\([^)]*\))?!:'
+          section 'Novidades' 'feat(\([^)]*\))?:'
+          section 'Correções' 'fix(\([^)]*\))?:'
+          section 'Melhorias internas' '(perf|refactor)(\([^)]*\))?:'
+          if [ "$LATEST" != "v0.0.0" ]; then
+            echo "Comparação: https://github.com/$REPO/compare/$LATEST...$NEXT" >> notes.md
+          fi
+          cat notes.md
 
-          tag = os.environ["TAG"]
-          notes, inside = [], False
-          with open("CHANGELOG.md", encoding="utf-8") as changelog:
-              for line in changelog.read().splitlines():
-                  if line.startswith("## "):
-                      if inside:
-                          break
-                      inside = line.startswith(f"## {tag} ")
-                      continue
-                  if inside:
-                      notes.append(line)
-
-          text = "\n".join(notes).strip()
-          if not text:
-              raise SystemExit(
-                  f"::error::Secao {tag} nao encontrada no CHANGELOG.md. "
-                  "Gere a versao com `cz bump --files-only` (ver CONTRIBUTING.md)."
-              )
-          with open("release-notes.md", "w", encoding="utf-8") as out:
-              out.write(text + "\n")
-          PY
-
-      - name: Cria a tag e a GitHub Release
-        if: steps.check.outputs.exists == 'false'
+      - name: Criar tag e release
+        if: steps.version.outputs.bump != 'none'
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.version.outputs.tag }}
-        run: gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md
+          NEXT: ${{ steps.version.outputs.next }}
+        run: |
+          gh release create "$NEXT" \
+            --repo "$REPO" \
+            --target "$HEAD_SHA" \
+            --title "$NEXT" \
+            --notes-file notes.md
