@@ -176,9 +176,8 @@ Como tratar os PRs:
   SQLAlchemy 2.1 (muda a tipagem de `Select` e quebra o mypy; o `pyproject.toml` trava em
   `<2.1` ate a migracao) nem o `httpx` 0.29 (o `supabase` exige `httpx<0.29`). Ao resolver
   o motivo, remova a excecao correspondente.
-- **Imagem `python` do `Dockerfile`**: trocar `python:3.12-slim` por outra versao muda o
-  Python em que a API roda. So aceite junto com o `python-version` do CI. Se nao for a
-  hora, feche o PR comentando `@dependabot ignore this minor version`.
+- **Imagem `python` do `Dockerfile`**: o Dependabot nao propoe outra versao do Python. A
+  troca de `python:3.12-slim` e feita num PR proprio, junto com o `python-version` do CI.
 
 Alertas de seguranca aparecem em *Security > Dependabot*. Os PRs automaticos de seguranca
 estao desligados: a correcao vem pela `develop` (ou por um `hotfix/*`, se for urgente).

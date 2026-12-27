@@ -55,6 +55,10 @@ updates:
     commit-message:
       prefix: "chore"
       include: "scope"
+    ignore:
+      # A versao do Python muda num PR proprio, junto com o python-version do CI.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   # rev dos hooks do .pre-commit-config.yaml
   - package-ecosystem: "pre-commit"
