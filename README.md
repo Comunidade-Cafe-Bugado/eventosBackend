@@ -39,7 +39,7 @@ A primeira vez demora alguns minutos, por causa dos downloads. Quando terminar, 
 
 A senha das três é `cafebugado`. Elas só existem no seu computador.
 
-Para usar o [painel](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdminAngular) com esta API, rode `pnpm start:local` nele. O login com GitHub e Google não funciona no ambiente local.
+Para usar o [painel](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdminAngular) com esta API, deixe-a ligada e rode `pnpm start` nele. O login com GitHub e Google não funciona no ambiente local.
 
 ## Comandos
 
