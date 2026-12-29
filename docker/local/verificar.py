@@ -59,6 +59,11 @@ def main() -> None:
     confere("senha errada e recusada", r.status_code == 401, r.status_code)
     confere("papel do admin", api.get("/auth/me", headers=admin).json().get("role") == "super_admin")
 
+    ids = {
+        "admin": api.get("/auth/me", headers=admin).json().get("id"),
+        "participante": api.get("/auth/me", headers=participante).json().get("id"),
+    }
+
     leituras: list[tuple[str, dict[str, str]]] = [
         ("/events/published", {}), ("/events/upcoming", {}), ("/events/tags-map", {}), ("/tags", {}),
         ("/communities", {}), ("/contributors", {}), ("/gallery/albums/public", {}),
@@ -120,9 +125,10 @@ def main() -> None:
         confere("envia foto ao album", r.status_code == 201 and imagem_abre(r.json()["url"]), r.text[:200])
 
         r = api.get("/audit-logs", params={"entity": "eventos", "page_size": 100}, headers=admin)
-        # So confere as acoes: o autor gravado (user_id) ainda pode sair errado na API.
-        acoes = {i["action"] for i in r.json()["items"] if i["entity_id"] == evento}
-        confere("auditoria registra as mudancas", {"INSERT", "UPDATE"} <= acoes, acoes)
+        # O participante criou; todas as mudancas seguintes foram do admin.
+        autores = {(i["action"], i["user_id"]) for i in r.json()["items"] if i["entity_id"] == evento}
+        certo = {("INSERT", ids["participante"]), ("UPDATE", ids["admin"])}
+        confere("auditoria registra quem fez", autores == certo, autores)
         r = api.get("/audit-logs/users", headers=admin)
         confere("GET /audit-logs/users", r.status_code == 200, r.text[:200])
     finally:
