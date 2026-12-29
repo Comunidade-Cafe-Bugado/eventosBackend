@@ -1,0 +1,2 @@
+# Lidos dentro de containers Linux: o fim de linha do Windows quebraria os valores.
+docker/local/** text eol=lf
