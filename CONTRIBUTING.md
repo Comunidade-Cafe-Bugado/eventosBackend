@@ -187,8 +187,9 @@ estao desligados: a correcao vem pela `develop` (ou por um `hotfix/*`, se for ur
 O repositorio e publico: um segredo commitado fica no historico mesmo que seja apagado
 depois. Por isso:
 
-- Credenciais ficam so no `.env` local e nas variaveis da Vercel. O `.gitignore` ignora
-  `.env` e `.env.*` (exceto `.env.example`, que so tem valores de exemplo).
+- Credenciais reais ficam so nas variaveis da Vercel. O ambiente local (`docker compose up`)
+  usa chaves proprias, publicas, que nao abrem nada fora do seu computador.
+- O `.gitignore` ignora `.env` e `.env.*` (exceto `.env.example`, que so tem valores locais).
 - O **gitleaks** procura credenciais em duas etapas, com a mesma configuracao
   (`.gitleaks.toml`): as regras padrao dele (chaves de API, tokens etc.) mais uma regra
   para connection string do Postgres com senha (`DATABASE_URL`), que as regras padrao nao
@@ -211,7 +212,8 @@ permitidos no `.gitleaks.toml` no proprio PR.
 - [ ] `ruff format --check app tests` sem erros (corrija com `ruff format app tests`).
 - [ ] `mypy app` sem erros.
 - [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 65%).
-- [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente.
+- [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente. Nao edite
+      `docker/local/db/schema.sql`: o ambiente local aplica as revisoes novas sozinho.
 - [ ] Commits seguem Conventional Commits.
 - [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` com um dos prefixos acima (nao em fork).
 - [ ] Titulo da PR no padrao Conventional Commits (ex.:

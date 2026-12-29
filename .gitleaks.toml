@@ -16,3 +16,9 @@ keywords = ["postgres://", "postgresql://", "postgresql+"]
   [[rules.allowlists]]
   regexTarget = "secret"
   regexes = ['''^(postgres|senha|password|changeme|\$\{[A-Z_]+\}|<[^>]+>)$''']
+
+# Chaves publicas do ambiente local (docker/local/chaves.env e .env.example). O trecho
+# abaixo e o emissor "ambiente-local": um token do Supabase real nunca o contem.
+[[allowlists]]
+regexTarget = "secret"
+regexes = ['''^eyJ[A-Za-z0-9_-]+\.eyJpc3MiOiJhbWJpZW50ZS1sb2NhbCIs''']

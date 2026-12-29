@@ -73,6 +73,21 @@ jobs:
       - name: Build image
         run: docker build -t backend-eventos:ci .
 
+  # Liga o ambiente local do zero, como quem acabou de clonar, e testa login, eventos,
+  # imagens, galeria e auditoria.
+  ambiente-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Liga o ambiente
+        run: docker compose up -d --build --wait
+      - name: Verifica ponta a ponta
+        run: docker compose exec -T api python docker/local/verificar.py
+      - name: Mostra os logs
+        if: failure()
+        run: docker compose logs --tail 80
+
   commitlint:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
