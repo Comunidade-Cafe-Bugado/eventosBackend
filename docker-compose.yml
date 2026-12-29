@@ -30,7 +30,7 @@ services:
       retries: 30
 
   auth:
-    image: public.ecr.aws/supabase/gotrue:v2.197.0
+    image: ghcr.io/supabase/gotrue:v2.197.0
     depends_on:
       db:
         condition: service_healthy
@@ -55,7 +55,7 @@ services:
       retries: 30
 
   storage:
-    image: public.ecr.aws/supabase/storage-api:v1.77.5
+    image: ghcr.io/supabase/storage-api:v1.77.5
     depends_on:
       db:
         condition: service_healthy
