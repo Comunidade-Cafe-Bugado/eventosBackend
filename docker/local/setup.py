@@ -1,5 +1,8 @@
 """Prepara o ambiente local: tabelas, revisoes do Alembic, contas de teste e dados ficticios.
 
+Serve tambem para o Supabase de desenvolvimento, usado pelos previews. Como ele fica na
+internet, la as contas usam a senha de SENHA_CONTAS_TESTE, e nao a senha publica do local.
+
 Pode rodar quantas vezes for preciso: so cria o que falta.
 """
 
@@ -15,10 +18,12 @@ import httpx
 
 PASTA = Path(__file__).parent
 DATABASE_URL = os.environ["DATABASE_URL"].replace("+asyncpg", "")
-SUPABASE_URL = os.environ["SUPABASE_URL"]
-BUCKET = os.environ["SUPABASE_STORAGE_BUCKET"]
+SUPABASE_URL = os.environ["SUPABASE_URL"].rstrip("/")
+BUCKET = os.environ.get("SUPABASE_STORAGE_BUCKET", "imagens")
 CHAVE = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
-SENHA = "cafebugado"
+SENHA_LOCAL = "cafebugado"
+SENHA = os.environ.get("SENHA_CONTAS_TESTE", SENHA_LOCAL)
+PROJETO_DEV = "pjpfrjdgymobrhjdkblr"
 
 # (id, email, papel, nome, sobrenome)
 CONTAS = [
@@ -34,11 +39,24 @@ CONTAS = [
 ]
 
 
-def exige_local() -> None:
-    """Trava: este script grava dados, entao so aceita o banco e o Supabase locais."""
-    enderecos = {urlsplit(DATABASE_URL).hostname, urlsplit(SUPABASE_URL).hostname}
-    if not enderecos <= {"db", "supabase.localhost", "localhost", "127.0.0.1"}:
-        sys.exit("ERRO: o setup so roda no ambiente local. Confira DATABASE_URL e SUPABASE_URL.")
+def confere_destino() -> bool:
+    """Trava: este script grava dados, entao so aceita o ambiente local ou o Supabase de dev.
+
+    Devolve True quando o destino e o Supabase de desenvolvimento.
+    """
+    banco, supabase = urlsplit(DATABASE_URL), urlsplit(SUPABASE_URL)
+    if {banco.hostname, supabase.hostname} <= {"db", "supabase.localhost", "localhost", "127.0.0.1"}:
+        return False
+
+    direto = banco.hostname == f"db.{PROJETO_DEV}.supabase.co"
+    pooler = (banco.hostname or "").endswith(".pooler.supabase.com") and (
+        banco.username == f"postgres.{PROJETO_DEV}"
+    )
+    if SUPABASE_URL != f"https://{PROJETO_DEV}.supabase.co" or not (direto or pooler):
+        sys.exit("ERRO: o setup so roda no ambiente local ou no Supabase de desenvolvimento.")
+    if SENHA == SENHA_LOCAL or len(SENHA) < 12:
+        sys.exit("ERRO: defina SENHA_CONTAS_TESTE com 12 caracteres ou mais. A senha local e publica.")
+    return True
 
 
 async def cria_tabelas(conexao: asyncpg.Connection) -> None:
@@ -46,6 +64,17 @@ async def cria_tabelas(conexao: asyncpg.Connection) -> None:
         print("Criando as tabelas...")
         async with conexao.transaction():
             await conexao.execute((PASTA / "db" / "schema.sql").read_text(encoding="utf-8"))
+
+
+async def bloqueia_acesso_direto(conexao: asyncpg.Connection) -> None:
+    """Liga o RLS sem nenhuma regra: so a API, que entra como dona das tabelas, le e grava.
+
+    Sem isso, o Supabase exporia as tabelas na internet pela API REST dele.
+    """
+    tabelas = await conexao.fetch("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")
+    async with conexao.transaction():
+        for (tabela,) in tabelas:
+            await conexao.execute(f'ALTER TABLE public."{tabela}" ENABLE ROW LEVEL SECURITY')
 
 
 async def cria_bucket(cliente: httpx.AsyncClient) -> None:
@@ -85,11 +114,15 @@ async def cria_dados(conexao: asyncpg.Connection) -> None:
 
 
 async def main() -> None:
-    exige_local()
-    conexao = await asyncpg.connect(DATABASE_URL)
+    dev = confere_destino()
+    # Sem cache de comandos, porque o pooler do Supabase pode nao aceitar.
+    conexao = await asyncpg.connect(DATABASE_URL, statement_cache_size=0)
     try:
         await cria_tabelas(conexao)
-        await asyncio.to_thread(subprocess.run, ["alembic", "upgrade", "head"], check=True)
+        ambiente = {**os.environ, "DATABASE_URL": DATABASE_URL.replace("://", "+asyncpg://", 1)}
+        await asyncio.to_thread(subprocess.run, ["alembic", "upgrade", "head"], check=True, env=ambiente)
+        if dev:
+            await bloqueia_acesso_direto(conexao)
         cabecalhos = {"apikey": CHAVE, "Authorization": f"Bearer {CHAVE}"}
         async with httpx.AsyncClient(base_url=SUPABASE_URL, headers=cabecalhos, timeout=30) as cliente:
             await cria_bucket(cliente)
@@ -97,7 +130,8 @@ async def main() -> None:
         await cria_dados(conexao)
     finally:
         await conexao.close()
-    print(f"Pronto. Entre no painel com admin@example.com e a senha {SENHA}.")
+    senha = "de SENHA_CONTAS_TESTE" if dev else SENHA
+    print(f"Pronto. Entre no painel com admin@example.com e a senha {senha}.")
 
 
 if __name__ == "__main__":
