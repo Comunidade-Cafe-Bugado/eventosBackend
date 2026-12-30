@@ -232,7 +232,8 @@ Dois cuidados:
 - [ ] `mypy app` sem erros.
 - [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 65%).
 - [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente. Nao edite
-      `docker/local/db/schema.sql`: o ambiente local aplica as revisoes novas sozinho.
+      `docker/local/db/schema.sql`: o ambiente local aplica as revisoes novas sozinho. O
+      passo a passo ate a producao esta em [Banco de dados](docs/BANCO_DE_DADOS.md).
 - [ ] Commits seguem Conventional Commits.
 - [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` com um dos prefixos acima (nao em fork).
 - [ ] Titulo da PR no padrao Conventional Commits (ex.:
