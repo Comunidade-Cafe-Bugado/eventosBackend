@@ -99,6 +99,10 @@ tipo(escopo opcional): descricao curta no imperativo
 Tipos aceitos: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`,
 `build`.
 
+Escreva a descricao em **portugues**, inclusive no titulo do Pull Request. O tipo (`feat`,
+`fix`...) continua em ingles, porque faz parte do padrao. Os commits automaticos do Dependabot
+sao a excecao. O CI confere so o formato, entao o idioma e conferido na revisao.
+
 Exemplos (o historico do projeto ja segue esse padrao):
 
 ```
