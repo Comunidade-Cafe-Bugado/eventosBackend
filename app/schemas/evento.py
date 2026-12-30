@@ -38,6 +38,8 @@ class EventoBase(BaseModel):
 
 
 class EventoCreate(EventoBase):
+    periodo: Periodo
+
     @field_validator("data_evento")
     @classmethod
     def validate_data_evento_not_past(cls, value: str) -> str:
@@ -61,6 +63,14 @@ class EventoUpdate(BaseModel):
     cidade: str | None = None
     estado: str | None = None
     status: EventoStatus | None = None
+
+    @field_validator("periodo")
+    @classmethod
+    def validate_periodo(cls, value: Periodo | None) -> Periodo:
+        # Vale so quando o campo e enviado: deixar de fora mantem o periodo atual.
+        if value is None:
+            raise ValueError("periodo não pode ficar vazio")
+        return value
 
     @field_validator("data_evento")
     @classmethod

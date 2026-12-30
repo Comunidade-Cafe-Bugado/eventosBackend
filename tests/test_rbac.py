@@ -1,7 +1,10 @@
+import uuid
+
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.user_role import UserRole
 from app.rbac.roles import Role
 from tests.conftest import make_token, set_user_role
 
@@ -17,6 +20,13 @@ async def test_default_role_is_participante(client: AsyncClient):
     response = await client.get("/users/me/role", headers=auth_headers(token))
     assert response.status_code == 200
     assert response.json()["role"] == "participante"
+
+
+async def test_papel_nao_informado_vira_participante(db_session: AsyncSession):
+    papel = UserRole(user_id=uuid.uuid4())
+    db_session.add(papel)
+    await db_session.commit()
+    assert papel.role == Role.PARTICIPANTE
 
 
 async def test_moderador_cannot_manage_contributors(client: AsyncClient, db_session: AsyncSession):

@@ -61,6 +61,7 @@ def main() -> None:
 
     ids = {
         "admin": api.get("/auth/me", headers=admin).json().get("id"),
+        "moderador": api.get("/auth/me", headers=moderador).json().get("id"),
         "participante": api.get("/auth/me", headers=participante).json().get("id"),
     }
 
@@ -86,6 +87,8 @@ def main() -> None:
             "nome": f"Verificacao {marca}", "data_evento": "25/12/2099", "horario": "19:00",
             "dia_semana": "Sexta-feira", "periodo": "Noturno", "link": "https://example.com",
         }  # fmt: skip
+        r = api.post("/events", json={**novo, "periodo": None}, headers=participante)
+        confere("evento sem periodo e recusado", r.status_code == 422, r.text[:200])
         r = api.post("/events", json=novo, headers=participante)
         confere(
             "participante envia evento para analise", r.json().get("status") == "em_analise", r.text[:200]
@@ -110,6 +113,11 @@ def main() -> None:
         confere("envia imagem do evento", r.status_code == 200 and bool(url), r.text[:200])
         confere("imagem do evento abre pelo link", bool(url) and imagem_abre(url), url)
 
+        r = api.post("/communities", json={"nome": f"Comunidade {marca}"}, headers=admin)
+        confere("cria comunidade", r.status_code == 201, r.text[:200])
+        comunidade = r.json().get("id")
+        limpeza.append(lambda: api.delete(f"/communities/{comunidade}", headers=admin))
+
         r = api.post("/tags", json={"nome": f"Tag {marca}", "cor": "#111111"}, headers=moderador)
         confere("cria tag", r.status_code == 201, r.text[:200])
         tag = r.json().get("id")
@@ -123,6 +131,19 @@ def main() -> None:
         limpeza.append(lambda: api.delete(f"/gallery/albums/{album}", headers=admin))
         r = api.post(f"/gallery/albums/{album}/photos", files=foto(), headers=moderador)
         confere("envia foto ao album", r.status_code == 201 and imagem_abre(r.json()["url"]), r.text[:200])
+        foto_id = r.json().get("id")
+
+        # A tag nao mostra o autor na API, entao confere o que ficou gravado no banco.
+        for tabela, registro, campo, autor in [
+            ("comunidades", comunidade, "created_by", ids["admin"]),
+            ("tags", tag, "created_by", ids["moderador"]),
+            ("galeria_albuns", album, "created_by", ids["moderador"]),
+            ("galeria_fotos", foto_id, "uploaded_by", ids["moderador"]),
+        ]:
+            filtro = {"entity": tabela, "action": "INSERT", "page_size": 100}
+            itens = api.get("/audit-logs", params=filtro, headers=admin).json()["items"]
+            gravado = [i["changes"]["new_record"][campo] for i in itens if i["entity_id"] == registro]
+            confere(f"autor gravado em {tabela}", gravado == [autor], gravado)
 
         r = api.get("/audit-logs", params={"entity": "eventos", "page_size": 100}, headers=admin)
         # O participante criou; todas as mudancas seguintes foram do admin.

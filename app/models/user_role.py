@@ -6,7 +6,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.rbac.roles import Role
+from app.rbac.roles import DEFAULT_ROLE, Role
 
 
 class UserRole(Base):
@@ -17,7 +17,7 @@ class UserRole(Base):
     role: Mapped[Role] = mapped_column(
         Enum(Role, name="app_role", values_callable=lambda enum: [e.value for e in enum]),
         nullable=False,
-        default=Role.MODERADOR,
+        default=DEFAULT_ROLE,
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

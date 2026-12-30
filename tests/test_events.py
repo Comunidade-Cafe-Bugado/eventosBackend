@@ -22,6 +22,7 @@ async def test_create_event_requires_auth(client: AsyncClient):
         "nome": "Meetup Python",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
     }
@@ -37,6 +38,7 @@ async def test_create_event_generates_slug(client: AsyncClient, db_session: Asyn
         "nome": "Meetup Python",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -56,6 +58,7 @@ async def test_create_event_duplicate_name_returns_conflict(client: AsyncClient,
         "nome": "Meetup Python",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -78,6 +81,7 @@ async def test_update_event_duplicate_name_returns_conflict(client: AsyncClient,
     base_payload = {
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -111,6 +115,7 @@ async def test_get_published_events_is_public(client: AsyncClient, db_session: A
         "nome": "Evento Publico",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -129,6 +134,7 @@ async def test_list_events_supports_pagination_and_filters(client: AsyncClient, 
     base_payload = {
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
     }
@@ -173,6 +179,7 @@ async def test_list_events_filters_by_current_user(client: AsyncClient, db_sessi
     base_payload = {
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -212,6 +219,7 @@ async def test_list_events_participant_is_always_scoped_to_current_user(
     base_payload = {
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -259,6 +267,7 @@ async def test_participant_event_goes_to_review_and_can_be_approved(
         "nome": "Evento para Revisao",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -302,6 +311,7 @@ async def test_admin_can_reject_event_and_participant_still_sees_it(
         "nome": "Evento Recusavel",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -338,6 +348,7 @@ async def test_reject_event_requires_motivo(client: AsyncClient, db_session: Asy
         "nome": "Evento Sem Motivo",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -366,6 +377,7 @@ async def test_approve_event_clears_motivo_recusa(client: AsyncClient, db_sessio
         "nome": "Evento Recusado Depois Aprovado",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -398,6 +410,7 @@ async def test_participant_can_edit_own_published_event_and_it_returns_to_review
         "nome": "Evento do Participante",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -432,6 +445,7 @@ async def test_participant_can_edit_own_rejected_event_and_it_returns_to_review(
         "nome": "Evento Recusado",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -471,6 +485,7 @@ async def test_participant_cannot_edit_event_created_by_another_participant(
         "nome": "Evento de Outra Conta",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -497,6 +512,7 @@ async def test_participant_cannot_edit_event_waiting_for_review(
         "nome": "Evento Em Analise",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -526,6 +542,7 @@ async def test_moderator_cannot_publish_event_waiting_for_review(
         "nome": "Evento Pendente",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -633,6 +650,7 @@ async def test_get_event_by_slug(client: AsyncClient, db_session: AsyncSession):
         "nome": "Evento Slug",
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
         "status": "publicado",
@@ -661,6 +679,7 @@ async def test_get_public_event_stats_is_public(client: AsyncClient, db_session:
     base_payload = {
         "data_evento": "25/12/2099",
         "horario": "19:00",
+        "periodo": "Noturno",
         "dia_semana": "Sexta",
         "link": "https://example.com",
     }
@@ -892,3 +911,41 @@ async def test_get_event_metrics_normaliza_variacoes_de_dia_semana(
     dia_semana_totais = {item["dia_semana"]: item["total"] for item in data["por_dia_semana"]}
     assert dia_semana_totais["Segunda"] == 3
     assert sum(dia_semana_totais.values()) == 3
+
+
+@pytest.mark.parametrize("extra", [{}, {"periodo": None}, {"periodo": "Madrugada"}])
+async def test_criar_evento_exige_periodo(client: AsyncClient, extra: dict[str, str | None]):
+    token, _ = make_token()
+    evento = {
+        "nome": "Evento sem periodo",
+        "data_evento": "25/12/2099",
+        "horario": "19:00",
+        "dia_semana": "Sexta",
+        "link": "https://example.com",
+        **extra,
+    }
+    response = await client.post("/events", json=evento, headers=auth_headers(token))
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "periodo"]
+
+
+async def test_editar_evento_nao_apaga_o_periodo(client: AsyncClient, db_session: AsyncSession):
+    token, user_id = make_token()
+    await set_user_role(db_session, user_id, Role.ADMIN)
+    evento = {
+        "nome": "Evento com periodo",
+        "data_evento": "25/12/2099",
+        "horario": "19:00",
+        "periodo": "Noturno",
+        "dia_semana": "Sexta",
+        "link": "https://example.com",
+    }
+    criado = await client.post("/events", json=evento, headers=auth_headers(token))
+    rota = f"/events/{criado.json()['id']}"
+
+    apaga = await client.put(rota, json={"periodo": None}, headers=auth_headers(token))
+    assert apaga.status_code == 422
+
+    sem_o_campo = await client.put(rota, json={"cidade": "Recife"}, headers=auth_headers(token))
+    assert sem_o_campo.status_code == 200
+    assert sem_o_campo.json()["periodo"] == "Noturno"

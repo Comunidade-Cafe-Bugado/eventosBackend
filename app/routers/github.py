@@ -16,7 +16,7 @@ async def get_repo_stats(request: Request, repo: str | None = Query(default=None
 @router.get("/commits", response_model=list[CommitInfo])
 @limiter.limit("30/minute")
 async def get_recent_commits(
-    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5)
+    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5, ge=1, le=30)
 ) -> list[CommitInfo]:
     return await GitHubService.get_recent_commits(repo, n)
 
@@ -24,7 +24,7 @@ async def get_recent_commits(
 @router.get("/prs", response_model=list[PullRequestInfo])
 @limiter.limit("30/minute")
 async def get_recent_prs(
-    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5)
+    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5, ge=1, le=30)
 ) -> list[PullRequestInfo]:
     return await GitHubService.get_recent_prs(repo, n)
 
@@ -32,6 +32,6 @@ async def get_recent_prs(
 @router.get("/contributors", response_model=list[ContributorInfo])
 @limiter.limit("30/minute")
 async def get_top_contributors(
-    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5)
+    request: Request, repo: str | None = Query(default=None), n: int = Query(default=5, ge=1, le=30)
 ) -> list[ContributorInfo]:
     return await GitHubService.get_top_contributors(repo, n)
