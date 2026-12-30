@@ -7,6 +7,8 @@ from app.models.comunidade import Comunidade
 
 
 class ComunidadeRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -24,15 +26,15 @@ class ComunidadeRepository:
 
     async def create(self, comunidade: Comunidade) -> Comunidade:
         self.db.add(comunidade)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(comunidade)
         return comunidade
 
     async def update(self, comunidade: Comunidade) -> Comunidade:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(comunidade)
         return comunidade
 
     async def delete(self, comunidade: Comunidade) -> None:
         await self.db.delete(comunidade)
-        await self.db.commit()
+        await self.db.flush()

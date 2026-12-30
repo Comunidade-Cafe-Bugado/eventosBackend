@@ -26,17 +26,22 @@ class ComunidadeService:
     async def create_comunidade(self, data: ComunidadeCreate, created_by: uuid.UUID) -> Comunidade:
         comunidade = Comunidade(**data.model_dump(), created_by=created_by)
         try:
-            return await self.repo.create(comunidade)
+            comunidade = await self.repo.create(comunidade)
+            await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
             raise ConflictError("Ja existe uma comunidade com este nome") from exc
+        return comunidade
 
     async def update_comunidade(self, comunidade_id: uuid.UUID, data: ComunidadeUpdate) -> Comunidade:
         comunidade = await self.get_comunidade_by_id(comunidade_id)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(comunidade, key, value)
-        return await self.repo.update(comunidade)
+        comunidade = await self.repo.update(comunidade)
+        await self.db.commit()
+        return comunidade
 
     async def delete_comunidade(self, comunidade_id: uuid.UUID) -> None:
         comunidade = await self.get_comunidade_by_id(comunidade_id)
         await self.repo.delete(comunidade)
+        await self.db.commit()

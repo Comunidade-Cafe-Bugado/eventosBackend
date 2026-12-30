@@ -9,6 +9,8 @@ from app.models.tag import Tag
 
 
 class TagRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -26,18 +28,18 @@ class TagRepository:
 
     async def create(self, tag: Tag) -> Tag:
         self.db.add(tag)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(tag)
         return tag
 
     async def update(self, tag: Tag) -> Tag:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(tag)
         return tag
 
     async def delete(self, tag: Tag) -> None:
         await self.db.delete(tag)
-        await self.db.commit()
+        await self.db.flush()
 
     async def get_tags_for_evento(self, evento_id: uuid.UUID) -> list[Tag]:
         result = await self.db.execute(
@@ -91,4 +93,4 @@ class TagRepository:
         await self.db.execute(delete(EventoTag).where(EventoTag.evento_id == evento_id))
         for tag_id in tag_ids:
             self.db.add(EventoTag(evento_id=evento_id, tag_id=tag_id))
-        await self.db.commit()
+        await self.db.flush()

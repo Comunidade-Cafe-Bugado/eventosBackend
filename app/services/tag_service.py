@@ -27,7 +27,9 @@ class TagService:
         if existing is not None:
             raise ConflictError("Ja existe uma tag com este nome")
         tag = Tag(**data.model_dump())
-        return await self.repo.create(tag)
+        tag = await self.repo.create(tag)
+        await self.db.commit()
+        return tag
 
     async def update_tag(self, tag_id: uuid.UUID, data: TagUpdate) -> Tag:
         tag = await self.get_tag_by_id(tag_id)
@@ -41,18 +43,23 @@ class TagService:
         for key, value in update_data.items():
             setattr(tag, key, value)
 
-        return await self.repo.update(tag)
+        tag = await self.repo.update(tag)
+        await self.db.commit()
+        return tag
 
     async def delete_tag(self, tag_id: uuid.UUID) -> None:
         tag = await self.get_tag_by_id(tag_id)
         await self.repo.delete(tag)
+        await self.db.commit()
 
     async def get_event_tags(self, event_id: uuid.UUID) -> list[Tag]:
         return await self.repo.get_tags_for_evento(event_id)
 
     async def set_event_tags(self, event_id: uuid.UUID, tag_ids: list[uuid.UUID]) -> list[Tag]:
         await self.repo.set_event_tags(event_id, tag_ids)
-        return await self.repo.get_tags_for_evento(event_id)
+        tags = await self.repo.get_tags_for_evento(event_id)
+        await self.db.commit()
+        return tags
 
     async def get_all_event_tags(self) -> dict[uuid.UUID, list[Tag]]:
         return await self.repo.get_event_tags_map()
