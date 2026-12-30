@@ -48,11 +48,10 @@ class AuditRepository:
         return list(result.scalars().all()), total
 
     async def list_distinct_users(self) -> list[tuple[uuid.UUID, UserProfile | None]]:
+        autores = select(AuditLog.user_id).where(AuditLog.user_id.is_not(None)).distinct().subquery()
         result = await self.db.execute(
-            select(AuditLog.user_id, UserProfile)
-            .distinct(AuditLog.user_id)
-            .outerjoin(UserProfile, AuditLog.user_id == UserProfile.user_id)
-            .where(AuditLog.user_id.is_not(None))
-            .order_by(AuditLog.user_id)
+            select(autores.c.user_id, UserProfile)
+            .outerjoin(UserProfile, autores.c.user_id == UserProfile.user_id)
+            .order_by(autores.c.user_id)
         )
-        return [(row[0], row[1]) for row in result.all()]
+        return [(user_id, perfil) for user_id, perfil in result.all()]
