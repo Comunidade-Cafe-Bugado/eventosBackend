@@ -9,6 +9,8 @@ from app.models.evento import Evento
 
 
 class EventoRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -338,15 +340,15 @@ class EventoRepository:
 
     async def create(self, evento: Evento) -> Evento:
         self.db.add(evento)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(evento)
         return evento
 
     async def update(self, evento: Evento) -> Evento:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(evento)
         return evento
 
     async def delete(self, evento: Evento) -> None:
         await self.db.delete(evento)
-        await self.db.commit()
+        await self.db.flush()

@@ -148,6 +148,7 @@ class EventoService:
             payload["status"] = "em_analise"
         evento = Evento(**payload, slug=slug, created_by=created_by)
         evento = await self.repo.create(evento)
+        await self.db.commit()
         logger.info("evento.criado", evento_id=str(evento.id), status=evento.status)
         return evento
 
@@ -175,6 +176,7 @@ class EventoService:
             setattr(evento, key, value)
 
         evento = await self.repo.update(evento)
+        await self.db.commit()
         logger.info("evento.editado", evento_id=str(event_id), campos=sorted(update_data))
         return evento
 
@@ -198,6 +200,7 @@ class EventoService:
     async def delete_event(self, event_id: uuid.UUID) -> None:
         evento = await self.get_event_by_id(event_id)
         await self.repo.delete(evento)
+        await self.db.commit()
         logger.info("evento.removido", evento_id=str(event_id))
 
     async def publish_event(self, event_id: uuid.UUID) -> Evento:
@@ -206,6 +209,7 @@ class EventoService:
             raise ForbiddenError("Eventos em analise devem ser aprovados pela revisao")
         evento.status = "publicado"
         evento = await self.repo.update(evento)
+        await self.db.commit()
         logger.info("evento.publicado", evento_id=str(event_id))
         return evento
 
@@ -214,6 +218,7 @@ class EventoService:
         evento.status = "publicado"
         evento.motivo_recusa = None
         evento = await self.repo.update(evento)
+        await self.db.commit()
         logger.info("evento.aprovado", evento_id=str(event_id))
         return evento
 
@@ -222,6 +227,7 @@ class EventoService:
         evento.status = "recusado"
         evento.motivo_recusa = motivo
         evento = await self.repo.update(evento)
+        await self.db.commit()
         # O motivo e texto livre: fica so no banco.
         logger.info("evento.recusado", evento_id=str(event_id))
         return evento
@@ -366,12 +372,16 @@ class EventoService:
         evento = await self.get_event_by_id(event_id)
         url = await upload_file("eventos", filename, content, content_type)
         evento.imagem = url
-        return await self.repo.update(evento)
+        evento = await self.repo.update(evento)
+        await self.db.commit()
+        return evento
 
     async def delete_event_image(self, event_id: uuid.UUID) -> Evento:
         evento = await self.get_event_by_id(event_id)
         if evento.imagem:
-            await remove_by_public_url(evento.imagem)
-            evento.imagem = None
+            imagem, evento.imagem = evento.imagem, None
             evento = await self.repo.update(evento)
+            # Antes do commit: se o Storage falhar, o evento continua com a imagem.
+            await remove_by_public_url(imagem)
+            await self.db.commit()
         return evento
