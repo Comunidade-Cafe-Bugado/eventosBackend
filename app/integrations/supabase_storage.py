@@ -3,9 +3,13 @@ import re
 import time
 import uuid
 
+import structlog
+
 from app.core.config import settings
 from app.integrations.supabase_client import get_supabase_client
 from app.utils.image import optimize_image
+
+logger = structlog.get_logger(__name__)
 
 _CACHE_CONTROL_SECONDS = "31536000"
 _PUBLIC_URL_RE = re.compile(r"/storage/v1/object/public/[^/]+/(.+)$")
@@ -18,6 +22,8 @@ def _build_path(prefix: str, filename: str) -> str:
 
 
 def _upload_file_sync(prefix: str, filename: str, content: bytes, content_type: str | None = None) -> str:
+    inicio = time.perf_counter()
+    bytes_recebidos = len(content)
     optimized = optimize_image(content)
     if optimized is not None:
         content, filename, content_type = optimized, "imagem.webp", "image/webp"
@@ -30,6 +36,13 @@ def _upload_file_sync(prefix: str, filename: str, content: bytes, content_type: 
     if content_type:
         file_options["content-type"] = content_type
     bucket.upload(path, content, file_options=file_options)  # type: ignore[arg-type]
+    logger.debug(
+        "storage.upload",
+        arquivo=path,
+        bytes_recebidos=bytes_recebidos,
+        bytes_enviados=len(content),
+        duration_ms=round((time.perf_counter() - inicio) * 1000, 1),
+    )
     return bucket.get_public_url(path)
 
 

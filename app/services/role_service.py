@@ -1,5 +1,6 @@
 import uuid
 
+import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ForbiddenError
@@ -8,6 +9,8 @@ from app.models.user_role import UserRole
 from app.rbac.roles import DEFAULT_ROLE, Role
 from app.repositories.user_repository import UserRepository
 from app.schemas.user import UserProfileUpsert
+
+logger = structlog.get_logger(__name__)
 
 
 class RoleService:
@@ -44,9 +47,18 @@ class RoleService:
             for role, profile in rows
         ]
 
+    async def _change_role(self, target_user_id: uuid.UUID, new_role: Role) -> UserRole:
+        role = await self.repo.upsert_role(target_user_id, new_role)
+        logger.info("usuario.papel_alterado", alvo_user_id=str(target_user_id), papel=new_role.value)
+        return role
+
+    async def _remove_role(self, target_user_id: uuid.UUID) -> None:
+        if await self.repo.remove_role(target_user_id):
+            logger.info("usuario.papel_removido", alvo_user_id=str(target_user_id))
+
     async def assign_user_role(self, actor_role: Role, target_user_id: uuid.UUID, new_role: Role) -> UserRole:
         if actor_role == Role.SUPER_ADMIN:
-            return await self.repo.upsert_role(target_user_id, new_role)
+            return await self._change_role(target_user_id, new_role)
 
         if actor_role == Role.ADMIN:
             if new_role != Role.MODERADOR:
@@ -56,13 +68,13 @@ class RoleService:
             if target is not None and target.role in (Role.SUPER_ADMIN, Role.ADMIN):
                 raise ForbiddenError("Admins nao podem alterar papeis de admin/super_admin")
 
-            return await self.repo.upsert_role(target_user_id, new_role)
+            return await self._change_role(target_user_id, new_role)
 
         raise ForbiddenError("Permissao insuficiente para gerenciar papeis")
 
     async def remove_user_role(self, actor_role: Role, target_user_id: uuid.UUID) -> None:
         if actor_role == Role.SUPER_ADMIN:
-            await self.repo.remove_role(target_user_id)
+            await self._remove_role(target_user_id)
             return
 
         if actor_role == Role.ADMIN:
@@ -71,7 +83,7 @@ class RoleService:
                 return
             if target.role in (Role.SUPER_ADMIN, Role.ADMIN):
                 raise ForbiddenError("Admins nao podem remover papeis de admin/super_admin")
-            await self.repo.remove_role(target_user_id)
+            await self._remove_role(target_user_id)
             return
 
         raise ForbiddenError("Permissao insuficiente para gerenciar papeis")
