@@ -81,20 +81,23 @@ class GaleriaService:
 
     async def create_album(self, data: GaleriaAlbumCreate, created_by: uuid.UUID) -> GaleriaAlbum:
         album = GaleriaAlbum(**data.model_dump(), created_by=created_by)
-        return await self.repo.create_album(album)
+        album = await self.repo.create_album(album)
+        await self.db.commit()
+        return album
 
     async def update_album(self, album_id: uuid.UUID, data: GaleriaAlbumUpdate) -> GaleriaAlbum:
         album = await self.get_album_by_id(album_id)
         for key, value in data.model_dump(exclude_unset=True).items():
             setattr(album, key, value)
-        return await self.repo.update_album(album)
+        album = await self.repo.update_album(album)
+        await self.db.commit()
+        return album
 
     async def delete_album(self, album_id: uuid.UUID) -> None:
         album = await self.get_album_by_id(album_id)
-        for foto in album.fotos:
-            if foto.storage_path:
-                await remove_file(foto.storage_path)
+        arquivos = [foto.storage_path for foto in album.fotos if foto.storage_path]
         await self.repo.delete_album(album)
+        await self._remove_arquivos_e_confirma(arquivos)
 
     async def upload_foto(
         self,
@@ -142,6 +145,7 @@ class GaleriaService:
 
     async def _add_foto(self, foto: GaleriaFoto) -> GaleriaFoto:
         foto = await self.repo.add_foto(foto)
+        await self.db.commit()
         logger.info("galeria.foto_enviada", album_id=str(foto.album_id), foto_id=str(foto.id))
         return foto
 
@@ -151,15 +155,26 @@ class GaleriaService:
             raise NotFoundError("Foto nao encontrada")
         if data.legenda is not None:
             foto.legenda = data.legenda
-        return await self.repo.update_foto(foto)
+        foto = await self.repo.update_foto(foto)
+        await self.db.commit()
+        return foto
 
     async def delete_foto(self, foto_id: uuid.UUID) -> None:
         foto = await self.repo.get_foto(foto_id)
         if foto is None:
             raise NotFoundError("Foto nao encontrada")
-        if foto.storage_path:
-            await remove_file(foto.storage_path)
         await self.repo.delete_foto(foto)
+        await self._remove_arquivos_e_confirma([foto.storage_path] if foto.storage_path else [])
+
+    async def _remove_arquivos_e_confirma(self, arquivos: list[str]) -> None:
+        """Apaga os arquivos depois que o banco aceitou a exclusao e antes de confirma-la.
+
+        Se o banco recusar, o arquivo continua. Se o Storage falhar, a foto continua no banco e a
+        exclusao pode ser repetida.
+        """
+        for arquivo in arquivos:
+            await remove_file(arquivo)
+        await self.db.commit()
 
 
 def _extract_path_from_prefix(public_url: str, prefix: str) -> str | None:
