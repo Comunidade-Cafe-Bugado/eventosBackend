@@ -17,7 +17,7 @@ log, resposta HTTP e Sentry pelo `request_id`, e o que ainda não está coberto.
 | Necessidade | Ferramenta | O que resolve |
 |---|---|---|
 | Erros em produção | **Sentry** | Captura exceções não tratadas e logs de nível ERROR, com stack trace, contexto da requisição e agrupamento automático de issues |
-| Logs | **structlog** | Logs em JSON estruturado (em vez de texto livre), fáceis de filtrar e buscar |
+| Logs | **structlog** | Logs em JSON estruturado, fáceis de filtrar e buscar. Em desenvolvimento, texto legível no terminal |
 | Correlação | **`X-Request-ID`** | O mesmo `request_id` no header da resposta, em todo log da requisição e na tag do Sentry |
 | Performance e tracing distribuído | **OpenTelemetry → Grafana Cloud** | Latência por endpoint, volume de chamadas, rastreio de uma requisição ponta a ponta |
 | Disponibilidade | **`/health`** | Endpoint simples para checagem externa (uptime monitors) |
@@ -86,12 +86,48 @@ JavaScript do front ler o header da resposta. Todas as respostas CORS levam
 ## Logs estruturados (structlog)
 
 **O que é:** em vez de logs em texto livre, os logs saem em JSON. Isso facilita filtrar
-e buscar logs em ferramentas de agregação. O handler do logging da stdlib usa o
+e buscar logs em ferramentas de agregação. Em desenvolvimento, eles saem em texto legível. O handler do logging da stdlib usa o
 `ProcessorFormatter` do structlog, então logs da stdlib (por exemplo `uvicorn.error`) e
 logs do structlog saem no mesmo formato.
 
 **Onde fica o código:** [app/core/logging.py](../app/core/logging.py), função
 `setup_logging()`.
+
+### Formato e nível por ambiente
+
+| Ambiente | Formato | Nível |
+|---|---|---|
+| `development` | Texto legível (colorido só em um terminal) | `DEBUG` |
+| `preview` e `production` | JSON | `INFO` |
+
+Para mudar, use as variáveis `LOG_FORMAT` (`auto`, `json` ou `console`) e `LOG_LEVEL`. No
+ambiente do Docker, passe na frente do comando:
+
+```bash
+LOG_LEVEL=INFO LOG_FORMAT=json docker compose up
+```
+
+- Bibliotecas que detalham o protocolo em `DEBUG` (`httpcore`, `asyncio`, `PIL` e outras)
+  ficam em `INFO`.
+- **Para ver o SQL**, use `LOG_SQL=true`. Ele mostra as consultas **com os parâmetros**, então
+  só funciona em `development`. Nos demais ambientes é ignorado, e a API avisa na subida com
+  `logging.log_sql_ignorado`.
+
+### Dados sensíveis
+
+Todo log passa por uma máscara, nos dois formatos e em todos os ambientes:
+
+- **Chaves sensíveis** viram `***`, também dentro de dicts e listas: `password`, `senha`,
+  `senha_atual`, `nova_senha`, `token`, `access_token`, `refresh_token`, `authorization`,
+  `apikey`, `api_key` e `secret`. A lista é `CHAVES_SENSIVEIS`, em
+  [app/core/logging.py](../app/core/logging.py).
+- **E-mails** viram `f***@dominio.com`, em qualquer texto, inclusive na mensagem e no traceback.
+- **`Bearer <token>`** vira `Bearer ***`.
+
+A máscara é uma proteção extra. Continue **sem** logar dado pessoal: use identificadores.
+
+O Sentry lê os logs antes da formatação. Os do structlog já chegam mascarados até ele. Os do
+`logging` da stdlib e o traceback, não.
 
 ### Contrato de campos
 
@@ -100,7 +136,8 @@ logs do structlog saem no mesmo formato.
 | Sempre | `timestamp` (ISO 8601, UTC), `level` (maiúsculo), `event`, `logger`, `service`, `environment` |
 | Se houver exceção | `exception` (traceback) |
 | Via middleware (contextvars) | `request_id`, `method`, `path` |
-| Só no `http.request.completed` | `status_code`, `duration_ms` e, se existir, `user_id` |
+| Em requisição autenticada | `user_id`, em todo log emitido depois da conferência do login |
+| Só no `http.request.completed` | `status_code` e `duration_ms` |
 
 ### Log de acesso: `http.request.completed`
 
@@ -110,8 +147,8 @@ O middleware emite **um** log por requisição, com `event: "http.request.comple
 - `path` não inclui a query string.
 - `duration_ms` vai do início da requisição até o último body. **Não** espera
   `BackgroundTask`.
-- `user_id` é opcional e aparece só neste log. É um identificador opaco, nunca dado
-  pessoal. Preencher esse campo (a dependency de auth) não faz parte desta task.
+- `user_id` só aparece em requisição autenticada. É um identificador opaco, nunca dado
+  pessoal. Quem o preenche é `get_current_user`, em [app/core/security.py](../app/core/security.py).
 - O `uvicorn.access` está **silenciado** (`propagate = False` com `NullHandler`). O
   `http.request.completed` é a única linha de acesso. Os loggers `uvicorn` e
   `uvicorn.error` continuam propagando (startup e erros do servidor).
@@ -140,26 +177,39 @@ import structlog
 
 logger = structlog.get_logger(__name__)
 
-# Exemplo ilustrativo: `evento` e `user_id` precisam existir no escopo onde você loga,
-# por exemplo dentro de um service que recebeu o evento e o usuário.
-logger.info("evento_criado", evento_id=evento.id, criado_por=user_id)
+# Exemplo ilustrativo: `evento` precisa existir no escopo onde você loga.
+logger.info("evento.criado", evento_id=str(evento.id), status=evento.status)
 ```
 
-Os pares chave-valor (`evento_id`, `criado_por`) entram como campos no JSON, junto com os
+Os pares chave-valor (`evento_id`, `status`) entram como campos no JSON, junto com os
 campos fixos do contrato (`timestamp`, `level`, `event`, `logger`, `service`,
 `environment`). O valor de `__name__` vira o campo `logger`, por exemplo
 `app.services.evento_service`.
 
 Dentro de uma requisição, `request_id`, `method` e `path` entram sozinhos, pelas
-contextvars que o `RequestIdMiddleware` vincula no início da requisição. Não passe esses
-campos na chamada do log.
+contextvars que o `RequestIdMiddleware` vincula no início da requisição. Com login, o
+`user_id` também. Não passe esses campos na chamada do log.
 
 Fora de uma requisição (por exemplo, no startup do app), não há contexto vinculado, então
 o log sai sem `request_id`, `method` e `path`.
 
-O campo `user_id` do contrato é diferente dos campos livres do exemplo: ele só aparece no
-`http.request.completed`, e só quando a requisição fornece o identificador. Para campos
+O `user_id` é sempre quem fez a requisição. Para outra pessoa, use `alvo_user_id`. Nos campos
 próprios, use nomes que não colidam com os do contrato.
+
+### Eventos de domínio
+
+O nome segue a convenção `dominio.acao`. O registro sai depois que a ação deu certo.
+
+| Nível | Quando usar | Eventos |
+|---|---|---|
+| `info` | Ação que mudou algo | `evento.criado`, `evento.editado`, `evento.publicado`, `evento.aprovado`, `evento.recusado`, `evento.removido`, `usuario.papel_alterado`, `usuario.papel_removido`, `galeria.foto_enviada` |
+| `warning` | Falha esperada | `auth.login_falhou`, `auth.reset_senha_falhou`, `github.api_falhou`, `evento.invalido_ignorado` |
+| `error` | Falha inesperada, com traceback | `auth.cadastro_falhou`, `http.erro_nao_tratado` |
+| `debug` | Detalhe útil só em desenvolvimento | `storage.upload` (tamanho antes e depois, e tempo), `github.cache_hit` |
+
+- Use identificadores (`evento_id`, `foto_id`, `alvo_user_id`), nunca nome, e-mail ou texto
+  livre. O motivo da recusa, por exemplo, fica só no banco.
+- Registre nos **services**. Chamadas a serviços externos são registradas em `app/integrations`.
 
 ## Sentry (rastreamento de erros)
 
@@ -272,6 +322,9 @@ relacionadas a observabilidade:
 |---|---|---|
 | `SENTRY_DSN` | Ativa o Sentry (erros) | Projeto Python/FastAPI no sentry.io |
 | `ENVIRONMENT` | Valor do campo `environment` nos logs e no Sentry. Aceita `development`, `preview`, `production`. Valores com maiúsculas/minúsculas diferentes e espaços externos são normalizados. Valores inválidos, como `staging`, ou uma string vazia causam erro de validação na inicialização. Padrão: `development`. Também lê `VERCEL_ENV`. | Definida por você; na Vercel, `VERCEL_ENV` já vem pronta |
+| `LOG_LEVEL` | Nível do log. Vazio: `DEBUG` em `development` e `INFO` nos demais. | Opcional |
+| `LOG_FORMAT` | `auto`, `json` ou `console`. Padrão: `auto`. | Opcional |
+| `LOG_SQL` | Mostra o SQL com os parâmetros. Só funciona em `development`. Padrão: `false`. | Opcional |
 | `SERVICE_NAME` | Nome do serviço utilizado em `service.name` no OpenTelemetry e no campo `service` dos logs JSON. Padrão: `backend-eventos`. | Configuração da aplicação; pode ser sobrescrita pelo `.env` ou ambiente |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Endpoint de destino dos traces | Conexão OTLP no Grafana Cloud |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Header de autenticação do OTLP | Token gerado junto com a conexão OTLP |
@@ -309,7 +362,7 @@ ferramenta não é ativada, sem erro e sem necessidade de alterar código.
 - **Status 500 assumido.** Se a resposta não passa pelo `send` do middleware, o
   `http.request.completed` registra `status_code: 500`.
 - **Ordem dos logs no 500.** No `TestClient`, o `http.request.completed` saiu antes do
-  log "Unhandled exception". Foi observado só no `TestClient`, não sob o uvicorn.
+  log `http.erro_nao_tratado`. Foi observado só no `TestClient`, não sob o uvicorn.
 - **Traces podem se perder na Vercel.** Em 29 e 30/12/2026, os traces de produção
   chegaram ao Grafana. Não foi medido se todos chegam: o envio é em lote, e a Vercel pode
   congelar o processo antes de o lote sair.
@@ -327,7 +380,6 @@ Itens identificados e fora do escopo desta task:
 - Validar a exportação OTLP no ambiente serverless da Vercel, verificar
   a possibilidade de exportação duplicada e identificar a origem da
   instrumentação HTTP.
-- Remover o campo `color_message` (códigos ANSI) dos logs do uvicorn.
 - Teste automatizado para `uvicorn.access` silenciado (`propagate is False`).
 - Ruído do Sentry nos testes (`SENTRY_DSN=""` no `conftest` raiz).
 - `StarletteDeprecationWarning` (`httpx` → `httpx2`).
