@@ -206,6 +206,25 @@ servico de origem e atualize a Vercel. So remover do commit nao basta se ele ja 
 enviado. Se for um falso positivo (um valor de exemplo), ajuste a lista de valores
 permitidos no `.gitleaks.toml` no proprio PR.
 
+### Como trocar uma credencial de producao
+
+Uma por vez, por quem tem acesso a Vercel:
+
+1. Crie a credencial nova no servico de origem, sem apagar a antiga.
+2. Atualize a variavel de **Production** na Vercel, com o tipo **Secret**, e faca o
+   **Redeploy** de Production. Sem o redeploy, o valor novo nao entra.
+3. Teste a API e o login no painel.
+4. Confira no servico de origem se a nova mostra uso recente. So entao apague a antiga e
+   teste de novo.
+
+Dois cuidados:
+
+- **Senha do banco:** a antiga para de valer na hora, entao a API fica fora ate o redeploy
+  terminar. Salve o endereco novo na Vercel antes de trocar a senha no Supabase. Depois
+  disso, o **Instant Rollback** para um deploy anterior nao funciona: ele usa a senha antiga.
+- **Chaves do Supabase:** apague so a `sb_secret_` antiga. Nao desative as chaves legadas
+  (`eyJ...`): o site oficial ainda le os eventos com uma delas.
+
 ## Checklist antes de abrir um Pull Request
 
 - [ ] `ruff check app tests` sem erros.

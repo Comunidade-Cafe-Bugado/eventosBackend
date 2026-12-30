@@ -238,9 +238,10 @@ nos logs; a correlação descrita neste documento é só por `request_id`.
    export OTEL_EXPORTER_OTLP_HEADERS="Authorization=Basic%20..."
    ```
 6. Copie o valor depois do `=` de cada linha (sem aspas) para:
-   - Localmente: `.env` (`OTEL_EXPORTER_OTLP_ENDPOINT=...` e
-     `OTEL_EXPORTER_OTLP_HEADERS=...`).
-   - Produção (Vercel): mesmas duas variáveis em Settings → Environment Variables.
+   - Localmente, só se for testar o envio: `.env` (`OTEL_EXPORTER_OTLP_ENDPOINT=...` e
+     `OTEL_EXPORTER_OTLP_HEADERS=...`), com um token seu, e não o de produção.
+   - Produção (Vercel): mesmas duas variáveis em Settings → Environment Variables. Depois
+     de salvar, faça o Redeploy de Production.
 
 **Como ver os traces:**
 1. No Grafana, abra **"Explore"** no menu lateral.
@@ -281,9 +282,9 @@ ferramenta não é ativada, sem erro e sem necessidade de alterar código.
 ## Checklist de verificação local
 
 1. Preencha `SENTRY_DSN`, `OTEL_EXPORTER_OTLP_ENDPOINT` e `OTEL_EXPORTER_OTLP_HEADERS`
-   no seu `.env`.
-2. Suba a API (`uvicorn app.main:app --reload` ou `docker compose up -d api`) e espere o
-   servidor aceitar conexões.
+   no seu `.env`, com valores seus, e não os de produção.
+2. Suba a API fora do Docker (`uvicorn app.main:app --reload`), porque o
+   `docker compose up` não lê o `.env`, e espere o servidor aceitar conexões.
 3. Acesse `http://localhost:8000/health` algumas vezes — deve responder `200`.
 4. Faça uma requisição com ID próprio e confira que o mesmo valor volta no header:
    `curl -i -H "X-Request-ID: demo-123" http://localhost:8000/docs`
@@ -309,14 +310,9 @@ ferramenta não é ativada, sem erro e sem necessidade de alterar código.
   `http.request.completed` registra `status_code: 500`.
 - **Ordem dos logs no 500.** No `TestClient`, o `http.request.completed` saiu antes do
   log "Unhandled exception". Foi observado só no `TestClient`, não sob o uvicorn.
-- **OpenTelemetry validado localmente, mas não em produção/serverless.**
-  Foram observados traces HTTP no Grafana Tempo, incluindo a requisição
-  `POST /auth/register` e o span interno `fastapi.dependencies`.
-  A captura apresentou `service.name = backend-eventos`, status HTTP
-  `422` e duração aproximada de 163 ms.
-  Isso confirma a geração e exportação dos traces no ambiente testado.
-  Ainda não foi validado o comportamento da exportação no runtime
-  serverless da Vercel.
+- **Traces podem se perder na Vercel.** Em 29 e 30/12/2026, os traces de produção
+  chegaram ao Grafana. Não foi medido se todos chegam: o envio é em lote, e a Vercel pode
+  congelar o processo antes de o lote sair.
 - **`trace_id` não está nos logs.** Não existe correlação direta
   entre logs JSON e traces do Grafana nesta implementação.
 - **Serverless não validado.** Não foi validado se logs podem se perder quando o runtime
