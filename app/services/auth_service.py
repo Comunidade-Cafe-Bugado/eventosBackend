@@ -106,6 +106,7 @@ class AuthService:
                 },
             )
             await repo.upsert_role(user_id, Role.PARTICIPANTE)
+            await self.db.commit()
         except SQLAlchemyError as exc:
             logger.exception("auth.cadastro_falhou", alvo_user_id=str(user_id))
             raise AppError("Erro ao salvar perfil. Tente novamente mais tarde.") from exc
@@ -195,6 +196,7 @@ class AuthService:
             role = existing_role.role
 
         await repo.upsert_profile(user_id, profile_updates)
+        await self.db.commit()
 
         return LoginResponse(
             access_token=session.access_token,

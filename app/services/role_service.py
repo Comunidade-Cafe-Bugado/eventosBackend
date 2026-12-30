@@ -49,11 +49,13 @@ class RoleService:
 
     async def _change_role(self, target_user_id: uuid.UUID, new_role: Role) -> UserRole:
         role = await self.repo.upsert_role(target_user_id, new_role)
+        await self.db.commit()
         logger.info("usuario.papel_alterado", alvo_user_id=str(target_user_id), papel=new_role.value)
         return role
 
     async def _remove_role(self, target_user_id: uuid.UUID) -> None:
         if await self.repo.remove_role(target_user_id):
+            await self.db.commit()
             logger.info("usuario.papel_removido", alvo_user_id=str(target_user_id))
 
     async def assign_user_role(self, actor_role: Role, target_user_id: uuid.UUID, new_role: Role) -> UserRole:
@@ -92,4 +94,6 @@ class RoleService:
         return await self.repo.get_profile(user_id)
 
     async def upsert_my_profile(self, user_id: uuid.UUID, data: UserProfileUpsert) -> UserProfile:
-        return await self.repo.upsert_profile(user_id, data.model_dump(exclude_unset=True))
+        profile = await self.repo.upsert_profile(user_id, data.model_dump(exclude_unset=True))
+        await self.db.commit()
+        return profile
