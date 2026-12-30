@@ -90,6 +90,46 @@ async def test_resumo_do_painel(client: AsyncClient, db_session: AsyncSession):
     assert dados["atividade_recente"]
 
 
+async def test_metricas_de_eventos(client: AsyncClient, db_session: AsyncSession):
+    login, _ = await cria_usuario(db_session, Role.ADMIN, "dona@example.com")
+    evento = await client.post("/events", json=EVENTO, headers=login)
+    tag = await client.post("/tags", json={"nome": "Python"}, headers=login)
+    tags = {"tag_ids": [tag.json()["id"]]}
+    assert (
+        await client.put(f"/events/{evento.json()['id']}/tags", json=tags, headers=login)
+    ).status_code == 200
+
+    periodo = {"date_from": "2099-12-01", "date_to": "2099-12-31"}
+    resposta = await client.get("/events/metrics", params=periodo, headers=login)
+
+    assert resposta.status_code == 200, resposta.text
+    dados = resposta.json()
+    assert dados["total_eventos"] == 1
+    assert dados["por_periodo"] == [{"periodo": "Noturno", "total": 1}]
+    assert dados["evolucao_mensal"] == [{"ano_mes": "2099-12", "total": 1}]
+    assert [(t["nome"], t["total"]) for t in dados["top_tags"]] == [("Python", 1)]
+
+    fora = {"date_from": "2100-01-01"}
+    assert (await client.get("/events/metrics", params=fora, headers=login)).json()["total_eventos"] == 0
+
+
+async def test_auditoria_lista_cada_pessoa_uma_vez(client: AsyncClient, db_session: AsyncSession):
+    login, com_perfil = await cria_usuario(db_session, Role.SUPER_ADMIN, "dona@example.com")
+    outro_login, sem_perfil = await cria_usuario(db_session, Role.ADMIN, "ana@example.com")
+    await client.put("/users/me/profile", json={"nome": "Dona"}, headers=login)
+    for nome, autor in (("A", login), ("B", login), ("C", outro_login)):
+        assert (await client.post("/tags", json={"nome": nome}, headers=autor)).status_code == 201
+
+    resposta = await client.get("/audit-logs/users", headers=login)
+
+    assert resposta.status_code == 200, resposta.text
+    pessoas = [(p["user_id"], p["nome"], p["email"]) for p in resposta.json()]
+    assert sorted(pessoas, key=lambda p: p[2]) == [
+        (sem_perfil, None, "ana@example.com"),
+        (com_perfil, "Dona", "dona@example.com"),
+    ]
+
+
 async def test_lista_de_usuarios_traz_o_email(client: AsyncClient, db_session: AsyncSession):
     login, _ = await cria_usuario(db_session, Role.SUPER_ADMIN, "dona@example.com")
 
