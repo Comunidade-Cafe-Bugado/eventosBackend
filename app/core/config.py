@@ -69,6 +69,13 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
 
     @property
+    def cors_origin_regex(self) -> str | None:
+        """Previews do painel, que ganham um endereco novo a cada deploy. Nunca vale em producao."""
+        if self.ENVIRONMENT != "preview":
+            return None
+        return r"https://eventos-painel-admin-angular-[a-z0-9-]+-cafe-bugados-projects\.vercel\.app"
+
+    @property
     def app_version(self) -> str:
         """Versao exibida no /docs: o commit publicado, ou "dev" quando nao ha commit."""
         return self.COMMIT_SHA[:7] or "dev"
