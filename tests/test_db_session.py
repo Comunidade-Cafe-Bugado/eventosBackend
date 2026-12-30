@@ -2,9 +2,10 @@ from collections.abc import Iterator
 
 import pytest
 from sqlalchemy import create_engine, event, text
+from sqlalchemy.pool import NullPool
 
 from app.core.security import CurrentUser
-from app.db.session import AsyncSessionLocal, AuditedSession, get_db
+from app.db.session import AsyncSessionLocal, AuditedSession, get_db, opcoes_do_pool
 
 
 @pytest.fixture
@@ -54,3 +55,12 @@ async def test_get_db_guarda_o_usuario_na_sessao(user, info):
 def test_sessao_da_api_e_auditada():
 
     assert AsyncSessionLocal.kw["sync_session_class"] is AuditedSession
+
+
+def test_na_vercel_nao_guarda_conexoes():
+    for ambiente in ("preview", "production"):
+        assert opcoes_do_pool(ambiente) == {"poolclass": NullPool}
+
+
+def test_no_desenvolvimento_reaproveita_conexoes():
+    assert opcoes_do_pool("development")["pool_size"] == 5
