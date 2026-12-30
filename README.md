@@ -61,6 +61,8 @@ Os comandos de teste e verificação do código pedem o [Python](https://www.pyt
 
 A [wiki](https://github.com/Comunidade-Cafe-Bugado/eventosBackend/wiki) tem a arquitetura, as permissões, o fluxo de aprovação dos eventos, o modelo de dados, a lista de rotas e as limitações conhecidas.
 
+Vai criar ou mudar uma tabela? Siga o guia de [banco de dados](docs/BANCO_DE_DADOS.md), do seu computador até a produção.
+
 ## Contribuição
 
 Para participar, chame um dos [líderes do projeto](https://github.com/Comunidade-Cafe-Bugado/.github/blob/main/CONTRIBUTING.md#líderes). Depois, crie sua branch a partir da `develop` e abra o pull request para ela. O passo a passo está no [guia deste projeto](CONTRIBUTING.md).

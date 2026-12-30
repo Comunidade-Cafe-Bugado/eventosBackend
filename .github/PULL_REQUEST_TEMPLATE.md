@@ -15,7 +15,7 @@
 - [ ] Commits seguem Conventional Commits
 - [ ] Titulo da PR no padrao Conventional Commits
 - [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` (PRs de fork nao sao aceitas)
-- [ ] Inclui migracao Alembic, se houve mudanca de schema
+- [ ] Inclui migracao Alembic, se houve mudanca de schema, seguindo o guia `docs/BANCO_DE_DADOS.md`
 - [ ] PR aponta para `develop` (ou `main`, apenas em `hotfix/*`)
 
 ## Issue relacionada
