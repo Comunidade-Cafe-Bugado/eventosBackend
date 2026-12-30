@@ -76,3 +76,13 @@ def test_aceita_repositorio_da_comunidade(consultados: list[str], rota: str, rep
 def test_sem_repo_usa_o_padrao(consultados: list[str], rota: str) -> None:
     assert TestClient(app).get(rota).status_code == 200
     assert consultados == [settings.GITHUB_REPO]
+
+
+ROTAS_COM_LIMITE = [rota for rota in ROTAS if rota != "/github/repo-stats"]
+
+
+@pytest.mark.parametrize("rota", ROTAS_COM_LIMITE)
+@pytest.mark.parametrize(("n", "status"), [(1, 200), (30, 200), (0, 422), (31, 422), (100, 422)])
+def test_limita_a_quantidade_de_itens(consultados: list[str], rota: str, n: int, status: int) -> None:
+    assert TestClient(app).get(rota, params={"n": n}).status_code == status
+    assert len(consultados) == (1 if status == 200 else 0)
