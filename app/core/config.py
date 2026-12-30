@@ -17,6 +17,16 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/postgres"
 
+    @field_validator("DATABASE_URL", mode="after")
+    @classmethod
+    def _aceita_endereco_do_supabase(cls, value: str) -> str:
+        """O Supabase entrega postgresql://, mas a API usa o driver asyncpg."""
+        value = value.strip()
+        for prefixo in ("postgresql://", "postgres://"):
+            if value.startswith(prefixo):
+                return "postgresql+asyncpg://" + value.removeprefix(prefixo)
+        return value
+
     # GitHub
     GITHUB_TOKEN: str = ""
     GITHUB_REPO: str = "Comunidade-Cafe-Bugado/eventos"
