@@ -104,12 +104,12 @@ Rode também os testes no Postgres, com o ambiente ligado:
 
 ```bash
 # Linux, macOS e Git Bash
-TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@localhost:55422/eventos_teste pytest -m integration
+TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55422/eventos_teste pytest -m integration
 ```
 
 ```powershell
 # PowerShell
-$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@localhost:55422/eventos_teste"
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:55422/eventos_teste"
 pytest -m integration
 ```
 
