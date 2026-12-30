@@ -12,7 +12,7 @@
 - [ ] `ruff format --check app tests` sem erros
 - [ ] `mypy app` sem erros
 - [ ] `pytest --cov=app --cov-report=term-missing` passando
-- [ ] Commits seguem Conventional Commits
+- [ ] Commits seguem Conventional Commits, com a descricao em portugues
 - [ ] Titulo da PR no padrao Conventional Commits
 - [ ] Branch criada no `Comunidade-Cafe-Bugado/eventosBackend` (PRs de fork nao sao aceitas)
 - [ ] Inclui migracao Alembic, se houve mudanca de schema, seguindo o guia `docs/BANCO_DE_DADOS.md`
