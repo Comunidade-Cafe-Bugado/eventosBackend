@@ -4,18 +4,27 @@ from typing import Literal
 from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Chave publica do ambiente local (docker/local/chaves.env). Nao abre nada fora do computador, e a API
+# nao sobe com ela em preview nem em producao (app/core/ambiente.py).
+CHAVE_LOCAL = (
+    "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9."
+    "eyJpc3MiOiJhbWJpZW50ZS1sb2NhbCIsInJvbGUiOiJzZXJ2aWNlX3JvbGUiLCJpYXQiOjE3NjcyMjU2MDAsImV4cCI6MjA4Mjc1ODQwMH0."
+    "gIIvk6PAEJBrEg9W3mYUdielePsNsVa0qQpmnQEgLL4"
+)
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    # Supabase
-    SUPABASE_URL: str = ""
-    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    # Os padroes de Supabase e Database sao do ambiente local (docker-compose.yml): sem .env, a API
+    # fala so com o proprio computador. 127.0.0.1, e nao localhost, que no Windows pode virar IPv6.
+    SUPABASE_URL: str = "http://127.0.0.1:55421"
+    SUPABASE_SERVICE_ROLE_KEY: str = CHAVE_LOCAL
     SUPABASE_JWT_SECRET: str = ""
     SUPABASE_STORAGE_BUCKET: str = "imagens"
 
     # Database
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/postgres"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@127.0.0.1:55422/postgres"
 
     @field_validator("DATABASE_URL", mode="after")
     @classmethod

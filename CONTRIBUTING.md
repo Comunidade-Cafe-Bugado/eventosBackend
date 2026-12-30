@@ -210,6 +210,18 @@ servico de origem e atualize a Vercel. So remover do commit nao basta se ele ja 
 enviado. Se for um falso positivo (um valor de exemplo), ajuste a lista de valores
 permitidos no `.gitleaks.toml` no proprio PR.
 
+### Trava de configuracao
+
+Em `preview` e `production`, a API nao sobe se `DATABASE_URL`, `SUPABASE_URL` ou
+`SUPABASE_SERVICE_ROLE_KEY` estiver vazia ou com valor do ambiente local. Em `production`,
+`CORS_ORIGINS` e `OAUTH_REDIRECT_URL` tambem nao podem apontar para o `localhost`. O log da
+Vercel mostra quais variaveis corrigir, sem mostrar os valores.
+
+O deploy pode aparecer como **Ready** mesmo assim, com todas as rotas respondendo 500. Por isso,
+abra o `/health` depois de mexer nas variaveis. A regra fica em `app/core/ambiente.py`.
+
+Criou uma variavel obrigatoria? Cadastre na Vercel **antes** do merge e inclua na trava.
+
 ### Como trocar uma credencial de producao
 
 Uma por vez, por quem tem acesso a Vercel:
