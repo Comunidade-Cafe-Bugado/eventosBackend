@@ -55,6 +55,8 @@ Para usar o [painel](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdmi
 | `ruff format app tests` | Formata o código |
 | `mypy app` | Verifica os tipos |
 
+Para rodar a API fora do Docker, ligue só os serviços com `docker compose up -d gateway setup` e rode `uvicorn app.main:app --reload`. Não precisa de `.env`.
+
 Os comandos de teste e verificação do código pedem o [Python](https://www.python.org/) 3.12 e `pip install -e ".[dev]"`.
 
 ## Documentação

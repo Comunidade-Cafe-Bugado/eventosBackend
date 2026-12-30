@@ -6,6 +6,7 @@ import pytest
 from httpx import AsyncClient
 from supabase_auth.errors import AuthApiError
 
+from app.core.config import settings
 from app.core.exceptions import UnauthorizedError
 from app.core.security import CurrentUser, get_current_user
 from app.main import app
@@ -478,7 +479,18 @@ async def test_oauth_start_invalid_provider(client):
     assert "nao suportado" in response.json()["detail"]
 
 
-async def test_oauth_start_success(client):
+@pytest.fixture
+def supabase_real(monkeypatch):
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://abc.supabase.co")
+
+
+async def test_oauth_start_no_ambiente_local(client):
+    response = await client.get("/auth/oauth/github")
+    assert response.status_code == 503
+    assert "nao funciona no ambiente local" in response.json()["detail"]
+
+
+async def test_oauth_start_success(client, supabase_real):
     fake_result = type(
         "FakeOAuthResult",
         (),
@@ -511,7 +523,7 @@ async def test_oauth_start_success(client):
     assert response.json()["url"] == ("https://github.com/login/oauth/authorize?client_id=test")
 
 
-async def test_oauth_start_with_redirect_url(client):
+async def test_oauth_start_with_redirect_url(client, supabase_real):
     fake_result = type(
         "FakeOAuthResult",
         (),

@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
+from app.core.ambiente import exige_configuracao_do_ambiente
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.limiter import limiter
@@ -24,6 +25,7 @@ from app.routers import (
 )
 
 setup_logging()
+exige_configuracao_do_ambiente(settings)
 setup_sentry()
 
 app = FastAPI(

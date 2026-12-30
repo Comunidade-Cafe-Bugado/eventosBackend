@@ -2,11 +2,13 @@ import asyncio
 import uuid
 
 import structlog
+from fastapi import status
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from supabase_auth.errors import AuthApiError
 from supabase_auth.types import CodeExchangeParams, SignInWithOAuthCredentials
 
+from app.core.ambiente import endereco_local
 from app.core.config import settings
 from app.core.exceptions import AppError, ConflictError, UnauthorizedError, ValidationAppError
 from app.core.security import CurrentUser
@@ -138,6 +140,11 @@ class AuthService:
     async def start_oauth(self, provider: str) -> str:
         if provider not in _OAUTH_PROVIDERS:
             raise ValidationAppError(f"Provider '{provider}' nao suportado. Use: github, google")
+        if not settings.SUPABASE_URL or endereco_local(settings.SUPABASE_URL):
+            raise AppError(
+                "Login com GitHub e Google nao funciona no ambiente local. Use uma conta de teste.",
+                status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
 
         client = get_supabase_client()
         payload: SignInWithOAuthCredentials = {"provider": provider}  # type: ignore[typeddict-item]
