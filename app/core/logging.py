@@ -96,6 +96,37 @@ def _remove_color_message(_: WrappedLogger, __: str, event_dict: EventDict) -> E
     return event_dict
 
 
+class _RepasseParaVercel(logging.Handler):
+    """Entrega ao handler da Vercel o log ja formatado e mascarado.
+
+    Sozinho, ele escreve a mensagem e o traceback originais, sem usar o formatter.
+    """
+
+    def __init__(self, destino: logging.Handler) -> None:
+        super().__init__()
+        self.destino = destino
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            # Uma copia: os outros handlers ainda recebem o registro original.
+            pronto = logging.makeLogRecord(record.__dict__)
+            pronto.msg = self.format(record)
+            pronto.args = pronto.exc_info = pronto.exc_text = None
+            self.destino.emit(pronto)
+        except Exception:
+            self.handleError(record)
+
+
+def _novo_handler(root: logging.Logger) -> logging.Handler:
+    # Na Vercel, o handler dela escreve a linha com o nivel certo no painel. Usar os dois repetiria
+    # cada log.
+    for h in list(root.handlers):
+        if type(h).__name__ == "VCLogHandler":
+            root.removeHandler(h)
+            return _RepasseParaVercel(h)
+    return logging.StreamHandler(_DynamicStdout())
+
+
 def _renderizadores() -> list[Processor]:
     if not settings.log_em_console:
         return [structlog.processors.JSONRenderer()]
@@ -145,15 +176,17 @@ def setup_logging(level: int | str | None = None) -> None:
         ],
     )
 
-    handler = logging.StreamHandler(_DynamicStdout())
-    handler.set_name(HANDLER_NAME)
-    handler.setFormatter(formatter)
-
     root = logging.getLogger()
     # Idempotência: remove só o NOSSO handler de chamadas anteriores
     for h in list(root.handlers):
         if h.get_name() == HANDLER_NAME:
             root.removeHandler(h)
+            if isinstance(h, _RepasseParaVercel):
+                root.addHandler(h.destino)
+
+    handler = _novo_handler(root)
+    handler.set_name(HANDLER_NAME)
+    handler.setFormatter(formatter)
     root.addHandler(handler)
     root.setLevel(log_level)
 
