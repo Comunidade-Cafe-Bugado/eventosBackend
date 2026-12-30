@@ -31,10 +31,12 @@ class ContribuinteService:
 
         contribuinte = Contribuinte(**data.model_dump())
         try:
-            return await self.repo.create(contribuinte)
+            contribuinte = await self.repo.create(contribuinte)
+            await self.db.commit()
         except IntegrityError as exc:
             await self.db.rollback()
             raise ConflictError("Ja existe um contribuidor com este github_username") from exc
+        return contribuinte
 
     async def update_contributor(self, contributor_id: uuid.UUID, data: ContribuinteUpdate) -> Contribuinte:
         contribuinte = await self.get_contributor_by_id(contributor_id)
@@ -49,11 +51,14 @@ class ContribuinteService:
         for key, value in update_data.items():
             setattr(contribuinte, key, value)
 
-        return await self.repo.update(contribuinte)
+        contribuinte = await self.repo.update(contribuinte)
+        await self.db.commit()
+        return contribuinte
 
     async def delete_contributor(self, contributor_id: uuid.UUID) -> None:
         contribuinte = await self.get_contributor_by_id(contributor_id)
         await self.repo.delete(contribuinte)
+        await self.db.commit()
 
     async def fetch_github_user(self, username: str) -> GitHubUserInfo:
         return await get_user_info(username)

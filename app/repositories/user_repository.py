@@ -9,6 +9,8 @@ from app.rbac.roles import Role
 
 
 class UserRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -47,12 +49,12 @@ class UserRepository:
         existing = await self.get_role(user_id)
         if existing:
             existing.role = role
-            await self.db.commit()
+            await self.db.flush()
             await self.db.refresh(existing)
             return existing
         new_role = UserRole(user_id=user_id, role=role)
         self.db.add(new_role)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(new_role)
         return new_role
 
@@ -61,7 +63,7 @@ class UserRepository:
         if existing is None:
             return False
         await self.db.delete(existing)
-        await self.db.commit()
+        await self.db.flush()
         return True
 
     async def get_role_and_profile(self, user_id: uuid.UUID) -> tuple[UserRole | None, UserProfile | None]:
@@ -82,11 +84,11 @@ class UserRepository:
         if existing:
             for key, value in data.items():
                 setattr(existing, key, value)
-            await self.db.commit()
+            await self.db.flush()
             await self.db.refresh(existing)
             return existing
         profile = UserProfile(user_id=user_id, **data)
         self.db.add(profile)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(profile)
         return profile

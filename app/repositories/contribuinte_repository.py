@@ -7,6 +7,8 @@ from app.models.contribuinte import Contribuinte
 
 
 class ContribuinteRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -28,15 +30,15 @@ class ContribuinteRepository:
 
     async def create(self, contribuinte: Contribuinte) -> Contribuinte:
         self.db.add(contribuinte)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(contribuinte)
         return contribuinte
 
     async def update(self, contribuinte: Contribuinte) -> Contribuinte:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(contribuinte)
         return contribuinte
 
     async def delete(self, contribuinte: Contribuinte) -> None:
         await self.db.delete(contribuinte)
-        await self.db.commit()
+        await self.db.flush()

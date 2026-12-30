@@ -92,6 +92,29 @@ docker compose run --rm setup alembic downgrade -1
 docker compose run --rm setup alembic upgrade head
 ```
 
+Confira se os models estão iguais ao banco. O resultado certo é `No new upgrade operations detected.`:
+
+```bash
+docker compose run --rm setup alembic check
+```
+
+O CI faz a mesma conferência e reprova o PR se houver diferença. O `alembic check` não compara valores padrão, regras `CHECK` nem gatilhos: para eles, escreva um teste em `tests/integration`.
+
+Rode também os testes no Postgres, com o ambiente ligado:
+
+```bash
+# Linux, macOS e Git Bash
+TEST_DATABASE_URL=postgresql+asyncpg://postgres:postgres@127.0.0.1:55422/eventos_teste pytest -m integration
+```
+
+```powershell
+# PowerShell
+$env:TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@127.0.0.1:55422/eventos_teste"
+pytest -m integration
+```
+
+Eles usam um banco separado, o `eventos_teste`, recriado a cada execução. Os seus dados locais não mudam.
+
 Para ver o banco:
 
 ```bash

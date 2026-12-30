@@ -50,6 +50,7 @@ Para usar o [painel](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdmi
 | `docker compose down -v` | Desliga e apaga os dados locais, para recomeçar do zero |
 | `docker compose exec api python docker/local/verificar.py` | Testa o ambiente de ponta a ponta |
 | `pytest` | Roda os testes, sem precisar de credenciais |
+| `pytest -m integration` | Roda os testes no Postgres ([como configurar](docs/BANCO_DE_DADOS.md#aplicar-e-testar)) |
 | `pytest --cov=app` | Roda os testes com relatório de cobertura |
 | `ruff check app tests` | Verifica o código |
 | `ruff format app tests` | Formata o código |

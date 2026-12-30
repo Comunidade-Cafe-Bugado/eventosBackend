@@ -8,6 +8,8 @@ from app.models.galeria import GaleriaAlbum, GaleriaFoto
 
 
 class GaleriaRepository:
+    """So prepara a gravacao (flush). Quem confirma (commit) e o servico, antes de responder."""
+
     def __init__(self, db: AsyncSession):
         self.db = db
 
@@ -43,18 +45,18 @@ class GaleriaRepository:
 
     async def create_album(self, album: GaleriaAlbum) -> GaleriaAlbum:
         self.db.add(album)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(album)
         return await self.get_album(album.id)  # type: ignore[return-value]
 
     async def update_album(self, album: GaleriaAlbum) -> GaleriaAlbum:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(album)
         return album
 
     async def delete_album(self, album: GaleriaAlbum) -> None:
         await self.db.delete(album)
-        await self.db.commit()
+        await self.db.flush()
 
     async def get_foto(self, foto_id: uuid.UUID) -> GaleriaFoto | None:
         result = await self.db.execute(select(GaleriaFoto).where(GaleriaFoto.id == foto_id))
@@ -62,15 +64,15 @@ class GaleriaRepository:
 
     async def add_foto(self, foto: GaleriaFoto) -> GaleriaFoto:
         self.db.add(foto)
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(foto)
         return foto
 
     async def update_foto(self, foto: GaleriaFoto) -> GaleriaFoto:
-        await self.db.commit()
+        await self.db.flush()
         await self.db.refresh(foto)
         return foto
 
     async def delete_foto(self, foto: GaleriaFoto) -> None:
         await self.db.delete(foto)
-        await self.db.commit()
+        await self.db.flush()

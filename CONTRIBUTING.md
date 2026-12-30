@@ -241,12 +241,24 @@ Dois cuidados:
 - **Chaves do Supabase:** apague so a `sb_secret_` antiga. Nao desative as chaves legadas
   (`eyJ...`): o site oficial ainda le os eventos com uma delas.
 
+## Gravacao no banco
+
+O repositorio so prepara a gravacao, com `flush()`. O servico confirma com
+`await self.db.commit()`, uma vez, depois de todas as mudancas e antes de responder. Assim, se
+algo falhar no meio, nada fica gravado pela metade. Um teste reprova `commit()` em
+`app/repositories/`.
+
+Ao excluir algo que tem arquivo no Storage, siga esta ordem: `flush()`, apagar o arquivo,
+`commit()`.
+
 ## Checklist antes de abrir um Pull Request
 
 - [ ] `ruff check app tests` sem erros.
 - [ ] `ruff format --check app tests` sem erros (corrija com `ruff format app tests`).
 - [ ] `mypy app` sem erros.
 - [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 65%).
+- [ ] Se mexeu em banco, models ou repositories, `pytest -m integration` passando
+      ([como configurar](docs/BANCO_DE_DADOS.md#aplicar-e-testar)).
 - [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente. Nao edite
       `docker/local/db/schema.sql`: o ambiente local aplica as revisoes novas sozinho. O
       passo a passo ate a producao esta em [Banco de dados](docs/BANCO_DE_DADOS.md).
@@ -269,9 +281,9 @@ As regras ficam em *Settings > Rules > Rulesets* ("Proteger develop" e "Proteger
 | Forma de merge | squash | merge commit |
 | De onde vem o PR | branches de trabalho | `develop` ou `hotfix/*` |
 
-Nas duas, os checks `Vercel`, `test`, `docker-build`, `commitlint`, `pr-title`, `same-repo` e
-`gitleaks` precisam estar verdes, e push forcado e exclusao da branch sao bloqueados. Os
-administradores do repositorio podem dispensar as regras; use so quando for necessario.
+Nas duas, os checks `Vercel`, `test`, `docker-build`, `commitlint`, `pr-title`, `same-repo`,
+`gitleaks`, `ambiente-local` e `integration` precisam estar verdes, e push forcado e exclusao da
+branch sao bloqueados. Os administradores do repositorio podem dispensar as regras; use so quando for necessario.
 
 O workflow `origem-pr.yml` confere de onde vem cada PR para a `main`.
 

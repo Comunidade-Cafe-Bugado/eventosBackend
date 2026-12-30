@@ -60,6 +60,7 @@ disallow_untyped_defs = false
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["integration: usa o Postgres de TEST_DATABASE_URL; sem ela, o teste e pulado"]
 
 [tool.coverage.report]
 fail_under = 65

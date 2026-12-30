@@ -28,6 +28,7 @@ async def test_list_albums_public_resolves_denormalized_names(client: AsyncClien
         data_evento="25/12/2026",
         horario="19:00",
         dia_semana="Sexta",
+        periodo="Noturno",
         link="https://example.com",
         status="publicado",
     )
