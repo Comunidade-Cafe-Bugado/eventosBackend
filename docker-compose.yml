@@ -130,6 +130,10 @@ services:
       SUPABASE_URL: http://supabase.localhost:55421
       SUPABASE_STORAGE_BUCKET: imagens
       ENVIRONMENT: development
+      # Exemplo: LOG_SQL=true docker compose up
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      LOG_FORMAT: ${LOG_FORMAT:-auto}
+      LOG_SQL: ${LOG_SQL:-false}
       CORS_ORIGINS: http://localhost:4200,http://localhost:5173,http://localhost:3000
       OAUTH_REDIRECT_URL: http://localhost:4200/admin/auth/callback
       # Sem isto, o reload nao percebe mudancas feitas no Windows e no macOS.

@@ -2,7 +2,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 
 import jwt
-from fastapi import Depends
+import structlog
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
@@ -27,6 +28,7 @@ def get_jwks_client() -> jwt.PyJWKClient:
 
 
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> CurrentUser:
     if credentials is None:
@@ -49,15 +51,20 @@ async def get_current_user(
     if not user_id:
         raise UnauthorizedError("Token sem identificador de usuario")
 
+    # A partir daqui, todo log da requisicao mostra quem esta logado.
+    request.state.user_id = user_id
+    structlog.contextvars.bind_contextvars(user_id=user_id)
+
     return CurrentUser(id=user_id, email=payload.get("email"))
 
 
 async def get_optional_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
 ) -> CurrentUser | None:
     if credentials is None:
         return None
     try:
-        return await get_current_user(credentials)
+        return await get_current_user(request, credentials)
     except UnauthorizedError:
         return None

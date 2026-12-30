@@ -36,7 +36,12 @@ class Settings(BaseSettings):
     @field_validator("LOG_LEVEL", mode="before")
     @classmethod
     def _normaliza_log_level(cls, value: object) -> object:
-        return value.strip().upper() if isinstance(value, str) else value
+        return (value.strip().upper() or None) if isinstance(value, str) else value
+
+    @field_validator("LOG_FORMAT", mode="before")
+    @classmethod
+    def _normaliza_log_format(cls, value: object) -> object:
+        return (value.strip().lower() or "auto") if isinstance(value, str) else value
 
     @field_validator("ENVIRONMENT", mode="before")
     @classmethod
@@ -56,7 +61,12 @@ class Settings(BaseSettings):
         default="",
         validation_alias=AliasChoices("COMMIT_SHA", "VERCEL_GIT_COMMIT_SHA"),
     )
-    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    # Vazio: DEBUG em development e INFO nos demais ambientes.
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] | None = None
+    # auto: texto legivel em development e JSON nos demais ambientes.
+    LOG_FORMAT: Literal["auto", "json", "console"] = "auto"
+    # Mostra o SQL, com os parametros. So tem efeito em development.
+    LOG_SQL: bool = False
 
     # OAuth
     OAUTH_REDIRECT_URL: str = ""
@@ -74,6 +84,16 @@ class Settings(BaseSettings):
         if self.ENVIRONMENT != "preview":
             return None
         return r"https://eventos-painel-admin-angular-[a-z0-9-]+-cafe-bugados-projects\.vercel\.app"
+
+    @property
+    def log_level(self) -> str:
+        return self.LOG_LEVEL or ("DEBUG" if self.ENVIRONMENT == "development" else "INFO")
+
+    @property
+    def log_em_console(self) -> bool:
+        if self.LOG_FORMAT == "auto":
+            return self.ENVIRONMENT == "development"
+        return self.LOG_FORMAT == "console"
 
     @property
     def app_version(self) -> str:

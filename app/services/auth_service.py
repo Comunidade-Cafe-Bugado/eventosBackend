@@ -1,7 +1,7 @@
 import asyncio
-import logging
 import uuid
 
+import structlog
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from supabase_auth.errors import AuthApiError
@@ -24,7 +24,7 @@ from app.schemas.auth import (
 from app.services.role_service import RoleService
 from app.utils.social import normalize_github, normalize_linkedin
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _OAUTH_PROVIDERS = {"github", "google"}
 
@@ -34,7 +34,11 @@ class AuthService:
         self.db = db
 
     async def login(self, email: str, password: str) -> LoginResponse:
-        data = await sign_in_with_password(email, password)
+        try:
+            data = await sign_in_with_password(email, password)
+        except UnauthorizedError:
+            logger.warning("auth.login_falhou")
+            raise
         user = data.get("user") or {}
         if not data.get("access_token") or not user.get("id"):
             raise UnauthorizedError("Credenciais invalidas")
@@ -101,7 +105,7 @@ class AuthService:
             )
             await repo.upsert_role(user_id, Role.PARTICIPANTE)
         except SQLAlchemyError as exc:
-            logger.exception("Erro ao salvar perfil do usuario %s no banco", user_id)
+            logger.exception("auth.cadastro_falhou", alvo_user_id=str(user_id))
             raise AppError("Erro ao salvar perfil. Tente novamente mais tarde.") from exc
 
         # Tenta login imediato — funciona quando confirmacao de email esta desabilitada
@@ -234,4 +238,4 @@ class AuthService:
             await asyncio.to_thread(client.auth.reset_password_for_email, email)
         except AuthApiError:
             # Nao revela se o email existe ou nao, para evitar enumeracao de contas
-            logger.warning("Falha ao solicitar reset de senha para %s", email)
+            logger.warning("auth.reset_senha_falhou")

@@ -12,6 +12,7 @@ def json_logging(capsys, monkeypatch):
     # capsys vem ANTES: o handler captura sys.stdout na criação
     monkeypatch.setattr(settings, "SERVICE_NAME", "svc-teste")
     monkeypatch.setattr(settings, "ENVIRONMENT", "preview")
+    antes = structlog.get_config()
     setup_logging("INFO")
     yield
     root = logging.getLogger()
@@ -19,4 +20,5 @@ def json_logging(capsys, monkeypatch):
         if h.get_name() == HANDLER_NAME:
             root.removeHandler(h)
     structlog.contextvars.clear_contextvars()
-    structlog.reset_defaults()
+    # Volta a mesma configuracao, e nao a padrao: os loggers dos modulos guardam a primeira que usam.
+    structlog.configure(**antes)

@@ -1,6 +1,6 @@
-import logging
 import uuid
 
+import structlog
 from fastapi import APIRouter, Depends, File, Query, UploadFile
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +26,7 @@ from app.schemas.evento import (
 )
 from app.services.evento_service import EventoService
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 router = APIRouter(prefix="/events", tags=["events"])
 
@@ -39,7 +39,7 @@ def _serialize_events(eventos: list[Evento]) -> list[EventoRead]:
         try:
             result.append(EventoRead.model_validate(evento))
         except ValidationError:
-            logger.warning("Evento com dados invalidos ignorado na listagem: id=%s", evento.id)
+            logger.warning("evento.invalido_ignorado", evento_id=str(evento.id))
     return result
 
 

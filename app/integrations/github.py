@@ -1,16 +1,25 @@
 import time
 
 import httpx
+import structlog
 
 from app.core.config import settings
 from app.core.exceptions import ExternalServiceError, NotFoundError
 from app.schemas.contribuinte import GitHubUserInfo
 from app.schemas.github import CommitInfo, ContributorInfo, PullRequestInfo, RepoStats
 
+logger = structlog.get_logger(__name__)
+
 _GITHUB_API = "https://api.github.com"
 _CACHE_TTL_SECONDS = 5 * 60
 
 _cache: dict[str, tuple[float, object]] = {}
+
+
+def _recurso(url: str) -> str:
+    """Endereco consultado, sem o nome da pessoa quando a consulta e sobre um usuario."""
+    caminho = url.removeprefix(_GITHUB_API)
+    return "/users" if caminho.startswith("/users/") else caminho
 
 
 async def _get(
@@ -26,13 +35,16 @@ async def _get(
         response.raise_for_status()
 
     except httpx.HTTPStatusError as exc:
-        if exc.response.status_code == 404:
+        status = exc.response.status_code
+        if status == 404:
             if not_found_message:
                 raise NotFoundError(not_found_message) from exc
 
-        raise ExternalServiceError(f"Falha ao consultar a API do GitHub: {exc.response.status_code}") from exc
+        logger.warning("github.api_falhou", recurso=_recurso(url), status_code=status)
+        raise ExternalServiceError(f"Falha ao consultar a API do GitHub: {status}") from exc
 
     except httpx.RequestError as exc:
+        logger.warning("github.api_falhou", recurso=_recurso(url), erro=type(exc).__name__)
         raise ExternalServiceError("Falha ao consultar a API do GitHub") from exc
 
     return response
@@ -46,6 +58,7 @@ def _cache_get(key: str) -> object | None:
     if time.time() > expires_at:
         del _cache[key]
         return None
+    logger.debug("github.cache_hit", chave=key)
     return value
 
 
