@@ -1,24 +1,38 @@
 from collections.abc import AsyncGenerator
+from typing import Any
+from uuid import uuid4
 
 from fastapi import Depends
 from sqlalchemy import Connection, event, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import Session, SessionTransaction
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 from app.core.security import CurrentUser, get_optional_user
 
+
+def opcoes_do_pool(ambiente: str) -> dict[str, Any]:
+    """Na Vercel, cada requisicao abre a propria conexao.
+
+    A Vercel pausa a API entre as requisicoes, e as conexoes guardadas morrem nesse tempo: a
+    requisicao seguinte recebia erro 500. Quem reaproveita as conexoes e o pooler do Supabase.
+    """
+    if ambiente != "development":
+        return {"poolclass": NullPool}
+    return {"pool_pre_ping": True, "pool_size": 5, "max_overflow": 10, "pool_recycle": 1800}
+
+
 engine = create_async_engine(
     settings.DATABASE_URL,
-    pool_pre_ping=True,
-    pool_size=5,
-    max_overflow=10,
-    pool_recycle=1800,
-    future=True,
     connect_args={
         "statement_cache_size": 0,
         "prepared_statement_cache_size": 0,
+        # O pooler divide uma conexao entre varias instancias da API. Com os nomes padrao
+        # (1, 2, 3...), os comandos de uma instancia colidem com os de outra.
+        "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
     },
+    **opcoes_do_pool(settings.ENVIRONMENT),
 )
 
 
