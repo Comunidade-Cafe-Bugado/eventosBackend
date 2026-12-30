@@ -21,30 +21,41 @@ Python, FastAPI, SQLAlchemy, Alembic, Supabase (banco, login e arquivos), Pytest
 
 ## Como rodar
 
-Você precisa do [Python](https://www.python.org/) 3.12 e das credenciais de desenvolvimento, que você pede a quem lidera o projeto.
+Você só precisa do [Docker](https://www.docker.com/products/docker-desktop/). Banco, login, arquivos e dados fictícios já vêm prontos, sem credenciais e sem contato com a produção.
 
 ```bash
 git clone https://github.com/Comunidade-Cafe-Bugado/eventosBackend.git
 cd eventosBackend
-python -m venv .venv
-source .venv/bin/activate   # no Windows: .venv\Scripts\activate
-pip install -e ".[dev]"
-./scripts/fetch-env.sh      # no Windows: ./scripts/fetch-env.ps1
-uvicorn app.main:app --reload
+docker compose up
 ```
 
-Abra http://localhost:8000/docs. As variáveis de ambiente estão descritas no [`.env.example`](.env.example). Para usar o Docker, rode `docker compose up --build`.
+A primeira vez demora alguns minutos, por causa dos downloads. Quando terminar, abra http://localhost:8000/docs. Mudanças na pasta `app` são recarregadas sozinhas.
+
+| Conta de teste | Papel |
+|---|---|
+| `admin@example.com` | Super admin |
+| `moderador@example.com` | Moderador |
+| `participante@example.com` | Participante |
+
+A senha das três é `cafebugado`. Elas só existem no seu computador.
+
+Para usar o [painel](https://github.com/Comunidade-Cafe-Bugado/eventosPainelAdminAngular) com esta API, deixe-a ligada e rode `pnpm start` nele. O login com GitHub e Google não funciona no ambiente local.
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
-| `uvicorn app.main:app --reload` | Inicia a API em modo de desenvolvimento |
+| `docker compose up` | Inicia tudo |
+| `docker compose down` | Desliga e guarda os dados |
+| `docker compose down -v` | Desliga e apaga os dados locais, para recomeçar do zero |
+| `docker compose exec api python docker/local/verificar.py` | Testa o ambiente de ponta a ponta |
 | `pytest` | Roda os testes, sem precisar de credenciais |
 | `pytest --cov=app` | Roda os testes com relatório de cobertura |
 | `ruff check app tests` | Verifica o código |
 | `ruff format app tests` | Formata o código |
 | `mypy app` | Verifica os tipos |
+
+Os comandos de teste e verificação do código pedem o [Python](https://www.python.org/) 3.12 e `pip install -e ".[dev]"`.
 
 ## Documentação
 

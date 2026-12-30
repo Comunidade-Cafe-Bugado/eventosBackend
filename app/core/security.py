@@ -10,6 +10,10 @@ from app.core.exceptions import UnauthorizedError
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# O relogio do Supabase e o da API podem divergir. Sem folga, um token emitido "no futuro"
+# por um segundo e recusado logo depois do login.
+FOLGA_RELOGIO_SEGUNDOS = 10
+
 
 @dataclass
 class CurrentUser:
@@ -36,6 +40,7 @@ async def get_current_user(
             signing_key.key,
             algorithms=["ES256"],
             audience="authenticated",
+            leeway=FOLGA_RELOGIO_SEGUNDOS,
         )
     except (jwt.PyJWTError, jwt.PyJWKClientError) as exc:
         raise UnauthorizedError("Token invalido ou expirado") from exc

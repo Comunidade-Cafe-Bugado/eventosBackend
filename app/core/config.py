@@ -17,6 +17,16 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/postgres"
 
+    @field_validator("DATABASE_URL", mode="after")
+    @classmethod
+    def _aceita_endereco_do_supabase(cls, value: str) -> str:
+        """O Supabase entrega postgresql://, mas a API usa o driver asyncpg."""
+        value = value.strip()
+        for prefixo in ("postgresql://", "postgres://"):
+            if value.startswith(prefixo):
+                return "postgresql+asyncpg://" + value.removeprefix(prefixo)
+        return value
+
     # GitHub
     GITHUB_TOKEN: str = ""
     GITHUB_REPO: str = "Comunidade-Cafe-Bugado/eventos"
@@ -57,6 +67,13 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+
+    @property
+    def cors_origin_regex(self) -> str | None:
+        """Previews do painel, que ganham um endereco novo a cada deploy. Nunca vale em producao."""
+        if self.ENVIRONMENT != "preview":
+            return None
+        return r"https://eventos-painel-admin-angular-[a-z0-9-]+-cafe-bugados-projects\.vercel\.app"
 
     @property
     def app_version(self) -> str:
