@@ -247,6 +247,8 @@ Dois cuidados:
 - [ ] `ruff format --check app tests` sem erros (corrija com `ruff format app tests`).
 - [ ] `mypy app` sem erros.
 - [ ] `pytest --cov=app --cov-report=term-missing` passando (cobertura minima: 65%).
+- [ ] Se mexeu em banco, models ou repositories, `pytest -m integration` passando
+      ([como configurar](docs/BANCO_DE_DADOS.md#aplicar-e-testar)).
 - [ ] Se houve mudanca de schema, incluir a revisao Alembic correspondente. Nao edite
       `docker/local/db/schema.sql`: o ambiente local aplica as revisoes novas sozinho. O
       passo a passo ate a producao esta em [Banco de dados](docs/BANCO_DE_DADOS.md).
