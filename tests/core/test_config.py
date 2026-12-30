@@ -53,3 +53,12 @@ def test_invalid_log_level_raises_validation_error() -> None:
             LOG_LEVEL="TRACE",
             ENVIRONMENT="development",
         )
+
+
+@pytest.mark.parametrize(
+    "prefixo", ["postgresql+asyncpg://", "postgresql://", "postgres://", " postgresql://"]
+)
+def test_database_url_always_uses_asyncpg(prefixo: str) -> None:
+    settings = Settings(_env_file=None, DATABASE_URL=f"{prefixo}u:p@host:6543/postgres")
+
+    assert settings.DATABASE_URL == "postgresql+asyncpg://u:p@host:6543/postgres"
