@@ -1,5 +1,7 @@
 import logging
+import re
 import sys
+from typing import Any
 
 import structlog
 from structlog.typing import EventDict, Processor, WrappedLogger
@@ -7,6 +9,38 @@ from structlog.typing import EventDict, Processor, WrappedLogger
 from app.core.config import settings
 
 HANDLER_NAME = "app-json-stdout"
+
+# Bibliotecas que em DEBUG despejam detalhes de protocolo e escondem o log da aplicacao.
+_BARULHENTAS = (
+    "httpcore",
+    "hpack",
+    "h2",
+    "asyncio",
+    "aiosqlite",
+    "PIL",
+    "multipart",
+    "python_multipart",
+    "watchfiles",
+)
+
+MASCARA = "***"
+CHAVES_SENSIVEIS = frozenset(
+    {
+        "password",
+        "senha",
+        "senha_atual",
+        "nova_senha",
+        "token",
+        "access_token",
+        "refresh_token",
+        "authorization",
+        "apikey",
+        "api_key",
+        "secret",
+    }
+)
+_EMAIL = re.compile(r"(?<![\w.%+-])(\w)[\w.%+-]{0,63}@([\w-]+(?:\.[\w-]+)+)")
+_BEARER = re.compile(r"\b(Bearer)\s+[\w.~+/=-]+", re.IGNORECASE)
 
 
 class _DynamicStdout:
@@ -34,8 +68,46 @@ def _add_static_fields(_: WrappedLogger, __: str, event_dict: EventDict) -> Even
     return event_dict
 
 
+def _mascara(value: Any) -> Any:
+    if isinstance(value, str):
+        value = _BEARER.sub(rf"\1 {MASCARA}", value)
+        return _EMAIL.sub(rf"\1{MASCARA}@\2", value) if "@" in value else value
+    if isinstance(value, dict):
+        return {
+            chave: MASCARA if str(chave).lower().replace("-", "_") in CHAVES_SENSIVEIS else _mascara(item)
+            for chave, item in value.items()
+        }
+    if isinstance(value, list | tuple):
+        return [_mascara(item) for item in value]
+    return value
+
+
+def _mascara_dados_sensiveis(_: WrappedLogger, __: str, event_dict: EventDict) -> EventDict:
+    # O exc_info ainda e um objeto: ele vira texto, e e mascarado, no formatter.
+    dados: EventDict = _mascara({chave: item for chave, item in event_dict.items() if chave != "exc_info"})
+    if "exc_info" in event_dict:
+        dados["exc_info"] = event_dict["exc_info"]
+    return dados
+
+
+def _remove_color_message(_: WrappedLogger, __: str, event_dict: EventDict) -> EventDict:
+    # O uvicorn repete a mensagem com cores neste campo.
+    event_dict.pop("color_message", None)
+    return event_dict
+
+
+def _renderizadores() -> list[Processor]:
+    if not settings.log_em_console:
+        return [structlog.processors.JSONRenderer()]
+    return [
+        structlog.dev.ConsoleRenderer(
+            colors=sys.stdout.isatty(), exception_formatter=structlog.dev.plain_traceback
+        )
+    ]
+
+
 def setup_logging(level: int | str | None = None) -> None:
-    log_level = level if level is not None else settings.LOG_LEVEL
+    log_level = level if level is not None else settings.log_level
 
     shared_processors: list[Processor] = [
         structlog.contextvars.merge_contextvars,
@@ -51,6 +123,8 @@ def setup_logging(level: int | str | None = None) -> None:
         processors=[
             structlog.stdlib.filter_by_level,
             *shared_processors,
+            # Tambem aqui, e nao so no formatter: o Sentry le o log antes da formatacao.
+            _mascara_dados_sensiveis,
             structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
         ],
         logger_factory=structlog.stdlib.LoggerFactory(),
@@ -63,8 +137,11 @@ def setup_logging(level: int | str | None = None) -> None:
         foreign_pre_chain=[*shared_processors, structlog.stdlib.ExtraAdder()],
         processors=[
             structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            _remove_color_message,
             structlog.processors.format_exc_info,  # -> "exception"
-            structlog.processors.JSONRenderer(),
+            # Depois do traceback: mensagens de erro do banco podem trazer e-mails.
+            _mascara_dados_sensiveis,
+            *_renderizadores(),
         ],
     )
 
@@ -79,6 +156,15 @@ def setup_logging(level: int | str | None = None) -> None:
             root.removeHandler(h)
     root.addHandler(handler)
     root.setLevel(log_level)
+
+    # O nivel destes loggers nunca fica abaixo do escolhido para a aplicacao.
+    for name in _BARULHENTAS:
+        logging.getLogger(name).setLevel(max(logging.INFO, root.level))
+
+    mostra_sql = settings.LOG_SQL and settings.ENVIRONMENT == "development"
+    logging.getLogger("sqlalchemy.engine").setLevel(logging.INFO if mostra_sql else logging.WARNING)
+    if settings.LOG_SQL and not mostra_sql:
+        structlog.get_logger(__name__).warning("logging.log_sql_ignorado")
 
     # uvicorn.access fica silenciado: o http.request.completed (middleware)
     # é a única linha de acesso, com request_id, status_code e duration_ms.
