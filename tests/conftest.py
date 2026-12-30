@@ -7,7 +7,9 @@ import pytest
 import pytest_asyncio
 from cryptography.hazmat.primitives.asymmetric import ec
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.pool import StaticPool
 
 from app.core import security
@@ -21,6 +23,12 @@ from app.repositories.user_repository import UserRepository
 
 TEST_PRIVATE_KEY = ec.generate_private_key(ec.SECP256R1())
 TEST_PUBLIC_KEY = TEST_PRIVATE_KEY.public_key()
+
+
+@compiles(UUID, "sqlite")
+def _uuid_como_texto(*_: object, **__: object) -> str:
+    # Com o tipo "UUID", o SQLite guarda como numero um id formado so por digitos, e ele se perde.
+    return "CHAR(32)"
 
 
 class _FakeSigningKey:

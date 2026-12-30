@@ -126,6 +126,10 @@ Todo log passa por uma máscara, nos dois formatos e em todos os ambientes:
 
 A máscara é uma proteção extra. Continue **sem** logar dado pessoal: use identificadores.
 
+Na Vercel, quem escreve a linha é o handler dela (`VCLogHandler`), que ignora o formato da
+aplicação. O `setup_logging()` entrega a ele o JSON já mascarado, e por isso cada log sai uma vez
+só, com o nível certo no painel.
+
 O Sentry lê os logs antes da formatação. Os do structlog já chegam mascarados até ele. Os do
 `logging` da stdlib e o traceback, não.
 
