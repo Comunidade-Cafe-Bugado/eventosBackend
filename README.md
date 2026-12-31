@@ -11,6 +11,7 @@ API que concentra as regras de negócio da agenda de eventos da Comunidade Café
 
 - Cadastro, revisão e publicação de eventos
 - Tags, comunidades, contribuidores e galeria de fotos
+- [Feed RSS](https://v2.backendeventoscfb.cafebugado.com.br/feed.xml) com os últimos 50 eventos publicados
 - Login por senha, GitHub e Google
 - Quatro papéis de acesso, com permissões próprias
 - Histórico de alterações e resumo para o painel
