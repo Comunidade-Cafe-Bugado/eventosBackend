@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 import structlog
 from fastapi import APIRouter, Depends, File, Query, UploadFile
@@ -93,8 +94,8 @@ async def list_events(
     page_size: int | None = Query(default=None, ge=1, le=100),
     status: EventoStatus | None = Query(default=None),
     date_filter: EventoDateFilter | None = Query(default=None),
-    date_from: str | None = Query(default=None),
-    date_to: str | None = Query(default=None),
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
     search: str | None = Query(default=None),
     mine: bool = Query(default=False),
     current_user=Depends(require_permission("canCreateEvents")),
@@ -177,8 +178,8 @@ async def get_public_event_stats(db: AsyncSession = Depends(get_db)) -> EventoPu
 
 @router.get("/metrics", response_model=EventoMetrics)
 async def get_event_metrics(
-    date_from: str | None = Query(default=None),
-    date_to: str | None = Query(default=None),
+    date_from: date | None = Query(default=None),
+    date_to: date | None = Query(default=None),
     _user=Depends(require_permission("canCreateEvents")),
     db: AsyncSession = Depends(get_db),
 ) -> EventoMetrics:

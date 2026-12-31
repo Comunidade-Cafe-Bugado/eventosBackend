@@ -83,8 +83,8 @@ class EventoService:
         page_size: int = 20,
         status: EventoStatus | None = None,
         date_filter: EventoDateFilter | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
         search: str | None = None,
         created_by: uuid.UUID | None = None,
         pending_first: bool = False,
@@ -236,8 +236,7 @@ class EventoService:
         return await self.repo.list_published_by_periodo(periodo)
 
     async def get_upcoming_events(self, limit: int = 5) -> list[Evento]:
-        today_str = date.today().isoformat()
-        return await self.repo.list_upcoming(limit=limit, today=today_str)
+        return await self.repo.list_upcoming(limit=limit, today=date.today())
 
     async def get_event_stats(self) -> EventoStats:
         stats = await self.repo.count_stats()
@@ -252,7 +251,7 @@ class EventoService:
         )
 
     async def get_event_metrics(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> EventoMetrics:
         por_dia_semana = await self.repo.count_by_dia_semana(date_from=date_from, date_to=date_to)
         por_periodo = await self.repo.count_by_periodo(date_from=date_from, date_to=date_to)
@@ -267,9 +266,7 @@ class EventoService:
 
         media_eventos_por_semana = 0.0
         if total_eventos > 0 and min_date and max_date:
-            first = date.fromisoformat(min_date)
-            last = date.fromisoformat(max_date)
-            semanas = max((last - first).days / 7, 1)
+            semanas = max((max_date - min_date).days / 7, 1)
             media_eventos_por_semana = round(total_eventos / semanas, 2)
 
         return EventoMetrics(
@@ -322,9 +319,8 @@ class EventoService:
     async def get_recommended_events(self, event_id: uuid.UUID, limit: int = 3) -> list[EventoWithTags]:
         current_event = await self.get_event_by_id(event_id)
         today = date.today()
-        today_str = today.isoformat()
 
-        candidates_list = await self.repo.list_upcoming(limit=100, today=today_str)
+        candidates_list = await self.repo.list_upcoming(limit=100, today=today)
         candidates_filtered = [e for e in candidates_list if e.id != current_event.id]
 
         if not candidates_filtered:

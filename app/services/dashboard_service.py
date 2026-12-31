@@ -60,13 +60,13 @@ class DashboardService:
         can_manage_users = role in PERMISSIONS["canManageUsers"]
 
         counts_task = self.evento_repo.count_dashboard_periods(
-            today=today.isoformat(),
-            week_start=week_start.isoformat(),
-            week_end=week_end.isoformat(),
-            month_start=month_start.isoformat(),
-            month_end=month_end.isoformat(),
-            year_start=year_start.isoformat(),
-            year_end=year_end.isoformat(),
+            today=today,
+            week_start=week_start,
+            week_end=week_end,
+            month_start=month_start,
+            month_end=month_end,
+            year_start=year_start,
+            year_end=year_end,
             created_by=user_id,
         )
         upcoming_task = self.evento_service.get_upcoming_events(5)

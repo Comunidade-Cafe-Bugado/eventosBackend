@@ -34,8 +34,8 @@ class EventoRepository:
         *,
         status: str | None = None,
         date_filter: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
         search: str | None = None,
         created_by: uuid.UUID | None = None,
         page: int = 1,
@@ -77,8 +77,8 @@ class EventoRepository:
         *,
         status: str | None,
         date_filter: str | None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        date_from: date | None = None,
+        date_to: date | None = None,
         search: str | None,
         created_by: uuid.UUID | None,
     ):
@@ -87,18 +87,15 @@ class EventoRepository:
         if created_by is not None:
             stmt = stmt.where(Evento.created_by == created_by)
         if date_filter is not None:
-            event_date_key = self._event_date_key()
-            today_key = date.today().isoformat()
+            today = date.today()
             if date_filter == "upcoming":
-                stmt = stmt.where(event_date_key >= today_key)
+                stmt = stmt.where(Evento.data_evento_date >= today)
             elif date_filter == "past":
-                stmt = stmt.where(event_date_key < today_key)
-        if date_from is not None or date_to is not None:
-            event_date_key = self._event_date_key()
-            if date_from is not None:
-                stmt = stmt.where(event_date_key >= date_from)
-            if date_to is not None:
-                stmt = stmt.where(event_date_key <= date_to)
+                stmt = stmt.where(Evento.data_evento_date < today)
+        if date_from is not None:
+            stmt = stmt.where(Evento.data_evento_date >= date_from)
+        if date_to is not None:
+            stmt = stmt.where(Evento.data_evento_date <= date_to)
         if search:
             term = search.strip().lower()
             iso_date_match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", term)
@@ -116,19 +113,10 @@ class EventoRepository:
                 )
         return stmt
 
-    def _event_date_key(self):
-        return (
-            func.substr(Evento.data_evento, 7, 4)
-            + "-"
-            + func.substr(Evento.data_evento, 4, 2)
-            + "-"
-            + func.substr(Evento.data_evento, 1, 2)
-        )
-
     def _event_month_key(self):
         return func.substr(Evento.data_evento, 7, 4) + "-" + func.substr(Evento.data_evento, 4, 2)
 
-    def _metrics_filter(self, stmt, *, date_from: str | None, date_to: str | None):
+    def _metrics_filter(self, stmt, *, date_from: date | None, date_to: date | None):
         return self._apply_filters(
             stmt,
             status=None,
@@ -140,7 +128,7 @@ class EventoRepository:
         )
 
     async def count_by_dia_semana(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str | None, int]]:
         stmt = self._metrics_filter(
             select(Evento.dia_semana, func.count()).group_by(Evento.dia_semana),
@@ -151,7 +139,7 @@ class EventoRepository:
         return list(result.all())
 
     async def count_by_periodo(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str | None, int]]:
         stmt = self._metrics_filter(
             select(Evento.periodo, func.count()).group_by(Evento.periodo),
@@ -162,7 +150,7 @@ class EventoRepository:
         return list(result.all())
 
     async def count_by_modalidade(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str | None, int]]:
         stmt = self._metrics_filter(
             select(Evento.modalidade, func.count()).group_by(Evento.modalidade),
@@ -173,7 +161,7 @@ class EventoRepository:
         return list(result.all())
 
     async def count_by_cidade(
-        self, *, limit: int = 10, date_from: str | None = None, date_to: str | None = None
+        self, *, limit: int = 10, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str | None, str | None, int]]:
         stmt = self._metrics_filter(
             select(Evento.cidade, Evento.estado, func.count())
@@ -188,7 +176,7 @@ class EventoRepository:
         return list(result.all())
 
     async def count_by_status(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str, int]]:
         stmt = self._metrics_filter(
             select(Evento.status, func.count()).group_by(Evento.status),
@@ -199,7 +187,7 @@ class EventoRepository:
         return list(result.all())
 
     async def count_by_month(
-        self, *, date_from: str | None = None, date_to: str | None = None
+        self, *, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[str, int]]:
         month_key = self._event_month_key()
         stmt = self._metrics_filter(
@@ -211,11 +199,10 @@ class EventoRepository:
         return list(result.all())
 
     async def get_date_bounds(
-        self, *, date_from: str | None = None, date_to: str | None = None
-    ) -> tuple[str | None, str | None]:
-        date_key = self._event_date_key()
+        self, *, date_from: date | None = None, date_to: date | None = None
+    ) -> tuple[date | None, date | None]:
         stmt = self._metrics_filter(
-            select(func.min(date_key), func.max(date_key)),
+            select(func.min(Evento.data_evento_date), func.max(Evento.data_evento_date)),
             date_from=date_from,
             date_to=date_to,
         )
@@ -234,16 +221,16 @@ class EventoRepository:
     async def count_dashboard_periods(
         self,
         *,
-        today: str,
-        week_start: str,
-        week_end: str,
-        month_start: str,
-        month_end: str,
-        year_start: str,
-        year_end: str,
+        today: date,
+        week_start: date,
+        week_end: date,
+        month_start: date,
+        month_end: date,
+        year_start: date,
+        year_end: date,
         created_by: uuid.UUID | None = None,
     ) -> dict[str, int]:
-        date_key = self._event_date_key()
+        date_key = Evento.data_evento_date
         totals = {
             "total": func.count(),
             "hoje": func.count(case((date_key == today, 1))),
@@ -296,13 +283,12 @@ class EventoRepository:
         result = await self.db.execute(stmt)
         return list(result.scalars().all())
 
-    async def list_upcoming(self, limit: int, today: str) -> list[Evento]:
+    async def list_upcoming(self, limit: int, today: date) -> list[Evento]:
         """Retorna os próximos eventos publicados a partir de hoje ordenados por data e horário no SQL."""
-        date_key = self._event_date_key()
         stmt = (
             select(Evento)
-            .where(Evento.status == "publicado", date_key >= today)
-            .order_by(date_key.asc(), Evento.horario.asc())
+            .where(Evento.status == "publicado", Evento.data_evento_date >= today)
+            .order_by(Evento.data_evento_date.asc(), Evento.horario.asc())
             .limit(limit)
         )
         result = await self.db.execute(stmt)
