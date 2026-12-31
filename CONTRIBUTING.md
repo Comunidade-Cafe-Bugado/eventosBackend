@@ -248,7 +248,8 @@ algo falhar no meio, nada fica gravado pela metade. Um teste reprova `commit()` 
 `app/repositories/`.
 
 Ao excluir algo que tem arquivo no Storage, siga esta ordem: `flush()`, apagar o arquivo,
-`commit()`.
+`commit()`. Ao trocar um arquivo por outro, apague o antigo depois do `commit()`, para nao perder
+a imagem se o banco recusar a troca. Nos dois casos, confira antes se mais nada usa o arquivo.
 
 ## Checklist antes de abrir um Pull Request
 
