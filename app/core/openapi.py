@@ -131,7 +131,7 @@ def documenta_acesso(app: FastAPI, routers: Iterable[APIRouter]) -> None:
         if app.openapi_schema is None:
             schema = gera_schema()
             for rota in rotas:
-                for metodo in rota.methods:
+                for metodo in rota.methods or ():
                     _documenta_acesso(schema["paths"][rota.path][metodo.lower()], papeis_da_rota(rota))
         return gera_schema()
 

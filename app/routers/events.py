@@ -35,7 +35,7 @@ router = APIRouter(prefix="/events", tags=["events"])
 
 REVIEW_ROLES = {Role.SUPER_ADMIN, Role.ADMIN}
 # Mostra o cadeado no Swagger sem exigir o login.
-LOGIN_OPCIONAL = {"security": [{}, {"HTTPBearer": []}]}
+LOGIN_OPCIONAL: dict[str, list[dict[str, list[str]]]] = {"security": [{}, {"HTTPBearer": []}]}
 
 
 def _serialize_events(eventos: list[Evento]) -> list[EventoRead]:
