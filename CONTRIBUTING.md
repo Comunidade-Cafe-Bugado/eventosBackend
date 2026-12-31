@@ -132,6 +132,12 @@ Isso ativa dois hooks locais:
 Para escrever a mensagem de forma guiada (opcional), use `cz commit` no lugar de
 `git commit`.
 
+## Rota nova no Swagger
+
+Toda rota precisa de `summary` no decorador e de `description` nos parametros: sem isso, os
+testes reprovam. Declare em `responses=erros({...})` os erros da propria rota. Quem pode usar, o
+`401` e o `403` de permissao aparecem sozinhos, a partir de `require_role` e `require_permission`.
+
 ## Versionamento e releases
 
 As versoes sao criadas sozinhas pelo workflow `release.yml`: nao crie tags nem mude numero

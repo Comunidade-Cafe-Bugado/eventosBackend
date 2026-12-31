@@ -51,6 +51,7 @@ def require_role(*allowed_roles: Role) -> Callable[..., Awaitable[CurrentUser]]:
             raise ForbiddenError("Permissao insuficiente para esta acao")
         return current_user
 
+    dependency.papeis = frozenset(allowed_roles)  # type: ignore[attr-defined]  # lido pelo Swagger
     return dependency
 
 
@@ -66,4 +67,5 @@ def require_permission(permission: str) -> Callable[..., Awaitable[CurrentUser]]
             raise ForbiddenError("Permissao insuficiente para esta acao")
         return current_user
 
+    dependency.papeis = frozenset(allowed_roles)  # type: ignore[attr-defined]  # lido pelo Swagger
     return dependency

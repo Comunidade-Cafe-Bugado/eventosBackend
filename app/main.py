@@ -9,6 +9,7 @@ from app.core.exceptions import register_exception_handlers
 from app.core.limiter import limiter
 from app.core.logging import setup_logging
 from app.core.middleware import REQUEST_ID_HEADER, RequestIdMiddleware
+from app.core.openapi import DESCRICAO, TAGS, documenta_acesso
 from app.core.telemetry import setup_sentry, setup_telemetry
 from app.routers import (
     audit,
@@ -30,7 +31,8 @@ setup_sentry()
 
 app = FastAPI(
     title="Backend Eventos",
-    description="API REST para agenda de eventos, integrando Supabase (DB, Auth e Storage)",
+    description=DESCRICAO,
+    openapi_tags=TAGS,
     version=settings.app_version,
 )
 
@@ -54,14 +56,20 @@ app.add_middleware(RequestIdMiddleware)
 
 register_exception_handlers(app)
 
-app.include_router(meta.router)
-app.include_router(auth.router)
-app.include_router(tags.router)
-app.include_router(events.router)
-app.include_router(users.router)
-app.include_router(communities.router)
-app.include_router(gallery.router)
-app.include_router(contributors.router)
-app.include_router(audit.router)
-app.include_router(github.router)
-app.include_router(dashboard.router)
+ROUTERS = [
+    meta.router,
+    auth.router,
+    tags.router,
+    events.router,
+    users.router,
+    communities.router,
+    gallery.router,
+    contributors.router,
+    audit.router,
+    github.router,
+    dashboard.router,
+]
+for router in ROUTERS:
+    app.include_router(router)
+
+documenta_acesso(app, ROUTERS)

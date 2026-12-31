@@ -13,11 +13,12 @@ from app.services.dashboard_service import DashboardService
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
-@router.get("/summary", response_model=DashboardSummary)
+@router.get("/summary", response_model=DashboardSummary, summary="Mostra o resumo do painel")
 async def get_dashboard_summary(
     current_user: CurrentUser = Depends(get_current_user),
     current_role: Role = Depends(get_current_user_role),
     db: AsyncSession = Depends(get_db),
 ) -> DashboardSummary:
+    """O que cada papel não pode gerenciar vem como `null` ou lista vazia."""
     service = DashboardService(db)
     return await service.get_summary(user_id=uuid.UUID(current_user.id), role=current_role)

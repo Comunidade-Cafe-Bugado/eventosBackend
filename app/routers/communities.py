@@ -3,6 +3,8 @@ import uuid
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.params import ComunidadeId
+from app.core.openapi import erros
 from app.core.security import CurrentUser
 from app.db.session import get_db
 from app.rbac.permissions import require_permission
@@ -12,14 +14,21 @@ from app.services.comunidade_service import ComunidadeService
 router = APIRouter(prefix="/communities", tags=["communities"])
 
 
-@router.get("", response_model=list[ComunidadeRead])
+@router.get("", response_model=list[ComunidadeRead], summary="Lista as comunidades")
 async def list_communities(db: AsyncSession = Depends(get_db)) -> list[ComunidadeRead]:
+    """Em ordem alfabética."""
     service = ComunidadeService(db)
     comunidades = await service.get_comunidades()
     return [ComunidadeRead.model_validate(c) for c in comunidades]
 
 
-@router.post("", response_model=ComunidadeRead, status_code=201)
+@router.post(
+    "",
+    response_model=ComunidadeRead,
+    status_code=201,
+    summary="Cria uma comunidade",
+    responses=erros({409: "Já existe uma comunidade com este nome."}),
+)
 async def create_community(
     data: ComunidadeCreate,
     current_user: CurrentUser = Depends(require_permission("canManageComunidades")),
@@ -30,9 +39,14 @@ async def create_community(
     return ComunidadeRead.model_validate(comunidade)
 
 
-@router.put("/{community_id}", response_model=ComunidadeRead)
+@router.put(
+    "/{community_id}",
+    response_model=ComunidadeRead,
+    summary="Altera uma comunidade",
+    responses=erros({404: "Comunidade não encontrada."}),
+)
 async def update_community(
-    community_id: uuid.UUID,
+    community_id: ComunidadeId,
     data: ComunidadeUpdate,
     _user: CurrentUser = Depends(require_permission("canManageComunidades")),
     db: AsyncSession = Depends(get_db),
@@ -42,11 +56,17 @@ async def update_community(
     return ComunidadeRead.model_validate(comunidade)
 
 
-@router.delete("/{community_id}", status_code=204)
+@router.delete(
+    "/{community_id}",
+    status_code=204,
+    summary="Apaga uma comunidade",
+    responses=erros({404: "Comunidade não encontrada."}),
+)
 async def delete_community(
-    community_id: uuid.UUID,
+    community_id: ComunidadeId,
     _user: CurrentUser = Depends(require_permission("canManageComunidades")),
     db: AsyncSession = Depends(get_db),
 ) -> None:
+    """Os álbuns dela continuam, sem a comunidade."""
     service = ComunidadeService(db)
     await service.delete_comunidade(community_id)

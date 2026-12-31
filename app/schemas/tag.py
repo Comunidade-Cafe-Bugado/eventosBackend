@@ -1,12 +1,12 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TagBase(BaseModel):
     nome: str
-    cor: str = "#2563eb"
+    cor: str = Field(default="#2563eb", description="Cor em hexadecimal.")
 
 
 class TagCreate(TagBase):
@@ -15,7 +15,7 @@ class TagCreate(TagBase):
 
 class TagUpdate(BaseModel):
     nome: str | None = None
-    cor: str | None = None
+    cor: str | None = Field(default=None, description="Cor em hexadecimal.", examples=["#2563eb"])
 
 
 class TagRead(TagBase):
@@ -27,4 +27,6 @@ class TagRead(TagBase):
 
 
 class SetEventTagsRequest(BaseModel):
-    tag_ids: list[uuid.UUID]
+    tag_ids: list[uuid.UUID] = Field(
+        description="Todas as tags que o evento deve ter. As que ficarem de fora são removidas."
+    )
