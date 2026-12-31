@@ -104,6 +104,12 @@ class EventoService:
     async def get_published_events(self, limit: int | None = None, offset: int = 0) -> list[Evento]:
         return await self.repo.list_by_status("publicado", limit=limit, offset=offset)
 
+    async def get_feed_events(self, limit: int) -> list[tuple[Evento, list[str]]]:
+        """Ultimos eventos publicados, cada um com os nomes das suas tags."""
+        eventos = await self.repo.list_by_status("publicado", limit=limit)
+        tags = await self.tag_repo.get_tags_for_events([evento.id for evento in eventos])
+        return [(evento, sorted(tag.nome for tag in tags.get(evento.id, []))) for evento in eventos]
+
     async def get_event_by_id(self, event_id: uuid.UUID) -> Evento:
         evento = await self.repo.get_by_id(event_id)
         if evento is None:

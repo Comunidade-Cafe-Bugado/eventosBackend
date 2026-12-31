@@ -1,7 +1,7 @@
 from datetime import datetime
 from xml.sax.saxutils import escape
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import JSONResponse, Response
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,10 +9,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import NotFoundError
 from app.db.session import get_db
 from app.services.evento_service import EventoService
+from app.utils.feed import monta_feed
 
 router = APIRouter(tags=["meta"])
 
 _BASE_URL = "https://eventos.cafebugado.com.br"
+_FEED_LIMIT = 50
 
 
 @router.get("/health")
@@ -78,3 +80,20 @@ async def get_sitemap(db: AsyncSession = Depends(get_db)) -> Response:
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(urls) + "</urlset>"
     )
     return Response(content=xml, media_type="application/xml")
+
+
+@router.get(
+    "/feed.xml",
+    response_class=Response,
+    responses={200: {"description": "RSS 2.0", "content": {"application/rss+xml": {}}}},
+)
+async def get_feed(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
+    """Feed RSS com os 50 ultimos eventos publicados."""
+    eventos = await EventoService(db).get_feed_events(_FEED_LIMIT)
+    feed_url = str(request.url.replace(query="", fragment=""))
+    return Response(
+        content=monta_feed(eventos, site_url=_BASE_URL, feed_url=feed_url),
+        media_type="application/rss+xml; charset=utf-8",
+        # s-maxage guarda a resposta na borda da Vercel, sem consultar o banco a cada leitor.
+        headers={"Cache-Control": "public, max-age=600, s-maxage=600"},
+    )
