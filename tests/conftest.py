@@ -7,6 +7,7 @@ import pytest
 import pytest_asyncio
 from cryptography.hazmat.primitives.asymmetric import ec
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import Computed
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.ext.compiler import compiles
@@ -29,6 +30,13 @@ TEST_PUBLIC_KEY = TEST_PRIVATE_KEY.public_key()
 def _uuid_como_texto(*_: object, **__: object) -> str:
     # Com o tipo "UUID", o SQLite guarda como numero um id formado so por digitos, e ele se perde.
     return "CHAR(32)"
+
+
+@compiles(Computed, "sqlite")
+def _data_do_evento_no_sqlite(*_: object, **__: object) -> str:
+    # A unica coluna calculada e eventos.data_evento_date, e o SQLite nao tem make_date.
+    iso = "substr(data_evento, 7, 4) || '-' || substr(data_evento, 4, 2) || '-' || substr(data_evento, 1, 2)"
+    return f"GENERATED ALWAYS AS (CASE WHEN date({iso}) = {iso} THEN {iso} END) STORED"
 
 
 class _FakeSigningKey:
