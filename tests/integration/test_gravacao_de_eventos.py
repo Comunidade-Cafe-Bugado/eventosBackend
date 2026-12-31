@@ -7,18 +7,21 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
+from app.models.contribuinte import Contribuinte
 from app.models.evento import Evento
+from app.models.galeria import GaleriaAlbum, GaleriaFoto
 from app.rbac.roles import Role
 from app.repositories.evento_repository import EventoRepository
 from tests.integration.conftest import cria_usuario
 
 pytestmark = pytest.mark.integration
 
-IMAGEM = "https://exemplo.supabase.co/storage/v1/object/public/imagens/eventos/foto.webp"
+IMAGEM = f"{settings.SUPABASE_URL}/storage/v1/object/public/imagens/eventos/foto.webp"
 EVENTO = {
     "nome": "Meetup",
     "data_evento": "25/12/2099",
@@ -47,7 +50,7 @@ async def rota(db_session: AsyncSession) -> str:
 
 @pytest.fixture
 def remove_file():
-    with patch("app.integrations.supabase_storage.remove_file", new_callable=AsyncMock) as remove:
+    with patch("app.services.evento_service.remove_file", new_callable=AsyncMock) as remove:
         yield remove
 
 
@@ -91,15 +94,106 @@ async def test_revisao_fica_gravada(
     assert await gravado(db_session, Evento.status, Evento.motivo_recusa) == [esperado]
 
 
-async def test_imagem_enviada_fica_gravada(client: AsyncClient, db_session: AsyncSession, login, rota):
-    nova = IMAGEM.replace("foto", "nova")
-    with patch("app.services.evento_service.upload_file", return_value=nova):
-        resposta = await client.post(
+NOVA = IMAGEM.replace("foto", "nova")
+
+
+async def envia_imagem(client: AsyncClient, rota: str, login):
+    with patch("app.services.evento_service.upload_file", return_value=NOVA):
+        return await client.post(
             f"{rota}/image", files={"file": ("a.png", b"imagem", "image/png")}, headers=login
         )
 
+
+async def test_enviar_outra_imagem_grava_a_nova_e_apaga_a_antiga(
+    client: AsyncClient, db_session: AsyncSession, login, rota, remove_file
+):
+    resposta = await envia_imagem(client, rota, login)
+
     assert resposta.status_code == 200, resposta.text
-    assert await gravado(db_session, Evento.imagem) == [(nova,)]
+    assert await gravado(db_session, Evento.imagem) == [(NOVA,)]
+    remove_file.assert_awaited_once_with("eventos/foto.webp")
+
+
+@pytest.mark.parametrize("imagem", [NOVA, None])
+async def test_trocar_a_imagem_ao_editar_apaga_a_antiga(
+    client: AsyncClient, login, rota, remove_file, imagem
+):
+    assert (await client.put(rota, json={"imagem": imagem}, headers=login)).status_code == 200
+
+    remove_file.assert_awaited_once_with("eventos/foto.webp")
+
+
+async def test_editar_sem_trocar_a_imagem_mantem_o_arquivo(client: AsyncClient, login, rota, remove_file):
+    corpo = {"horario": "20:00", "imagem": IMAGEM}
+    assert (await client.put(rota, json=corpo, headers=login)).status_code == 200
+
+    remove_file.assert_not_awaited()
+
+
+async def test_excluir_o_evento_apaga_a_imagem(
+    client: AsyncClient, db_session: AsyncSession, login, rota, remove_file
+):
+    assert (await client.delete(rota, headers=login)).status_code == 204
+
+    remove_file.assert_awaited_once_with("eventos/foto.webp")
+    assert await gravado(db_session, Evento.id) == []
+
+
+@pytest.mark.parametrize("acao", ["envia", "edita", "exclui_imagem", "exclui_evento"])
+@pytest.mark.parametrize(
+    "caso",
+    ["outro_evento", "descricao", "galeria", "contribuinte", "outro_projeto", "outra_pasta"],
+)
+async def test_arquivo_em_uso_ou_de_outro_lugar_nao_e_apagado(
+    client: AsyncClient, db_session: AsyncSession, login, rota, remove_file, acao, caso
+):
+    if caso == "outro_evento":
+        db_session.add(Evento(**{**EVENTO, "nome": "Outro"}, slug="outro", imagem=IMAGEM))
+    elif caso == "descricao":
+        db_session.add(Evento(**{**EVENTO, "nome": "Outro"}, slug="outro", descricao=f"![]({IMAGEM})"))
+    elif caso == "galeria":
+        db_session.add(GaleriaAlbum(fotos=[GaleriaFoto(url=IMAGEM)]))
+    elif caso == "contribuinte":
+        db_session.add(Contribuinte(nome="C", github_username="c", avatar_url=IMAGEM, github_url="g"))
+    else:
+        outra = {
+            "outro_projeto": IMAGEM.replace(settings.SUPABASE_URL, "https://exemplo.supabase.co"),
+            "outra_pasta": IMAGEM.replace("/eventos/", "/galeria/"),
+        }[caso]
+        await db_session.execute(update(Evento).values(imagem=outra))
+    await db_session.commit()
+
+    if acao == "envia":
+        resposta = await envia_imagem(client, rota, login)
+    elif acao == "edita":
+        resposta = await client.put(rota, json={"imagem": None}, headers=login)
+    else:
+        resposta = await client.delete(rota + ("/image" if acao == "exclui_imagem" else ""), headers=login)
+
+    assert resposta.status_code in (200, 204), resposta.text
+    remove_file.assert_not_awaited()
+
+
+async def test_se_o_banco_recusar_a_troca_a_imagem_antiga_continua(
+    client: AsyncClient, db_session: AsyncSession, login, rota, remove_file
+):
+    with (
+        patch.object(AsyncSession, "commit", side_effect=SQLAlchemyError("falha")),
+        pytest.raises(SQLAlchemyError),
+    ):
+        await envia_imagem(client, rota, login)
+
+    remove_file.assert_not_awaited()
+    assert await gravado(db_session, Evento.imagem) == [(IMAGEM,)]
+
+
+async def test_se_o_storage_falhar_a_troca_continua_valendo(
+    client: AsyncClient, db_session: AsyncSession, login, rota, remove_file
+):
+    remove_file.side_effect = RuntimeError("storage fora do ar")
+
+    assert (await envia_imagem(client, rota, login)).status_code == 200
+    assert await gravado(db_session, Evento.imagem) == [(NOVA,)]
 
 
 async def test_excluir_a_imagem_apaga_do_banco_e_do_storage(

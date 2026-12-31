@@ -68,9 +68,13 @@ def extract_storage_path(public_url: str) -> str | None:
     return match.group(1)
 
 
-async def remove_by_public_url(public_url: str) -> bool:
-    path = extract_storage_path(public_url)
-    if path is None:
-        return False
-    await remove_file(path)
-    return True
+def own_storage_path(public_url: str) -> str | None:
+    """Como extract_storage_path, mas so para arquivos do nosso projeto e bucket.
+
+    Ha eventos com imagem em outros enderecos, e o mesmo path pode existir aqui.
+    """
+    base = settings.SUPABASE_URL.rstrip("/")
+    prefix = f"{base}/storage/v1/object/public/{settings.SUPABASE_STORAGE_BUCKET}/"
+    if not public_url.startswith(prefix):
+        return None
+    return public_url.removeprefix(prefix).split("?")[0]

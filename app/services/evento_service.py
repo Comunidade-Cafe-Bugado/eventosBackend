@@ -6,7 +6,7 @@ import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError, ForbiddenError, NotFoundError
-from app.integrations.supabase_storage import remove_by_public_url, upload_file
+from app.integrations.supabase_storage import own_storage_path, remove_file, upload_file
 from app.models.evento import Evento
 from app.rbac.roles import Role
 from app.repositories.evento_repository import EventoRepository
@@ -160,6 +160,7 @@ class EventoService:
         actor_role: Role | None = None,
     ) -> Evento:
         evento = await self.get_event_by_id(event_id)
+        imagem_anterior = evento.imagem
         update_data = data.model_dump(exclude_unset=True)
         self._ensure_can_update_event(evento, update_data, actor_id, actor_role)
 
@@ -176,7 +177,7 @@ class EventoService:
             setattr(evento, key, value)
 
         evento = await self.repo.update(evento)
-        await self.db.commit()
+        await self._confirma_troca_de_imagem(evento, imagem_anterior)
         logger.info("evento.editado", evento_id=str(event_id), campos=sorted(update_data))
         return evento
 
@@ -200,6 +201,8 @@ class EventoService:
     async def delete_event(self, event_id: uuid.UUID) -> None:
         evento = await self.get_event_by_id(event_id)
         await self.repo.delete(evento)
+        if arquivo := await self._arquivo_sem_uso(evento.imagem):
+            await remove_file(arquivo)
         await self.db.commit()
         logger.info("evento.removido", evento_id=str(event_id))
 
@@ -367,9 +370,9 @@ class EventoService:
     ) -> Evento:
         evento = await self.get_event_by_id(event_id)
         url = await upload_file("eventos", filename, content, content_type)
-        evento.imagem = url
+        imagem_anterior, evento.imagem = evento.imagem, url
         evento = await self.repo.update(evento)
-        await self.db.commit()
+        await self._confirma_troca_de_imagem(evento, imagem_anterior)
         return evento
 
     async def delete_event_image(self, event_id: uuid.UUID) -> Evento:
@@ -378,6 +381,29 @@ class EventoService:
             imagem, evento.imagem = evento.imagem, None
             evento = await self.repo.update(evento)
             # Antes do commit: se o Storage falhar, o evento continua com a imagem.
-            await remove_by_public_url(imagem)
+            if arquivo := await self._arquivo_sem_uso(imagem):
+                await remove_file(arquivo)
             await self.db.commit()
         return evento
+
+    async def _arquivo_sem_uso(self, imagem: str | None) -> str | None:
+        """Devolve o arquivo da imagem, se ele for nosso e mais nada o usar. Chame depois do flush."""
+        arquivo = own_storage_path(imagem) if imagem else None
+        if arquivo is None or not arquivo.startswith("eventos/") or await self.repo.is_file_in_use(arquivo):
+            return None
+        return arquivo
+
+    async def _confirma_troca_de_imagem(self, evento: Evento, anterior: str | None) -> None:
+        """Confirma a gravacao e so entao apaga o arquivo antigo.
+
+        Se o banco recusar a troca, a imagem antiga continua valendo. Se o Storage falhar, a troca ja
+        esta feita e sobra um arquivo, que scripts/remover_imagens_orfas.py encontra.
+        """
+        arquivo = await self._arquivo_sem_uso(anterior) if anterior != evento.imagem else None
+        await self.db.commit()
+        if arquivo is None:
+            return
+        try:
+            await remove_file(arquivo)
+        except Exception:
+            logger.warning("evento.imagem_antiga_nao_removida", evento_id=str(evento.id), exc_info=True)

@@ -2,10 +2,13 @@ import re
 import uuid
 from datetime import date
 
-from sqlalchemy import Select, and_, case, func, or_, select
+from sqlalchemy import Select, and_, case, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.contribuinte import Contribuinte
 from app.models.evento import Evento
+from app.models.galeria import GaleriaFoto
+from app.models.user_profile import UserProfile
 
 
 class EventoRepository:
@@ -334,6 +337,18 @@ class EventoRepository:
         await self.db.flush()
         await self.db.refresh(evento)
         return evento
+
+    async def is_file_in_use(self, path: str) -> bool:
+        """Diz se algum registro ainda aponta para o arquivo do Storage."""
+        colunas = (
+            Evento.imagem,
+            Evento.descricao,
+            GaleriaFoto.url,
+            Contribuinte.avatar_url,
+            UserProfile.avatar_url,
+        )
+        em_uso = or_(*(exists().where(coluna.contains(path, autoescape=True)) for coluna in colunas))
+        return bool((await self.db.execute(select(em_uso))).scalar_one())
 
     async def delete(self, evento: Evento) -> None:
         await self.db.delete(evento)
