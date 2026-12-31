@@ -58,10 +58,10 @@ async def get_current_user(
     return CurrentUser(id=user_id, email=payload.get("email"))
 
 
-async def get_optional_user(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> CurrentUser | None:
+async def get_optional_user(request: Request) -> CurrentUser | None:
+    # Sem Depends(bearer_scheme): quase toda rota passa por aqui, e o Swagger poria o cadeado ate
+    # nas publicas.
+    credentials = await bearer_scheme(request)
     if credentials is None:
         return None
     try:

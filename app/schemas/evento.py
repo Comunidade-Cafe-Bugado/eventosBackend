@@ -11,6 +11,10 @@ Periodo = Literal["Matinal", "Diurno", "Vespertino", "Noturno"]
 EventoStatus = Literal["rascunho", "publicado", "arquivado", "em_analise", "recusado"]
 EventoDateFilter = Literal["upcoming", "past"]
 
+_STATUS = (
+    "`rascunho`, `em_analise` (espera revisão), `publicado` (aparece no site), `recusado` ou `arquivado`."
+)
+
 _DATA_EVENTO_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 _DATA_EVENTO_GRAVACAO_RE = re.compile(r"[0-9]{2}/[0-9]{2}/[0-9]{4}")
 
@@ -29,19 +33,30 @@ def _valida_data_para_gravar(value: str) -> str:
 
 
 class EventoBase(BaseModel):
-    nome: str
+    nome: str = Field(
+        description="Não pode repetir o de outro evento. O `slug` é gerado a partir dele.",
+        examples=["Meetup de Python"],
+    )
     descricao: str | None = None
-    data_evento: str
-    horario: str
-    dia_semana: str
+    data_evento: str = Field(
+        description="Formato DD/MM/AAAA. Ao gravar, não pode ser no passado.", examples=["20/08/2030"]
+    )
+    horario: str = Field(description="Horário de início.", examples=["19:00"])
+    dia_semana: str = Field(description="Dia da semana do evento.", examples=["Terça-feira"])
     periodo: Periodo | None = None
-    link: str
-    imagem: str | None = None
+    link: str = Field(description="Página do evento ou da inscrição.")
+    imagem: str | None = Field(
+        default=None,
+        description="Endereço da imagem. Para enviar um arquivo, use `POST /events/{event_id}/image`.",
+    )
     modalidade: str | None = None
     endereco: str | None = None
     cidade: str | None = None
     estado: str | None = None
-    status: EventoStatus = "publicado"
+    status: EventoStatus = Field(
+        default="publicado",
+        description=_STATUS,
+    )
 
     @field_validator("data_evento")
     @classmethod
@@ -61,19 +76,33 @@ class EventoCreate(EventoBase):
 
 
 class EventoUpdate(BaseModel):
-    nome: str | None = None
+    nome: str | None = Field(
+        default=None,
+        description="Não pode repetir o de outro evento. O `slug` é gerado a partir dele.",
+        examples=["Meetup de Python"],
+    )
     descricao: str | None = None
-    data_evento: str | None = None
-    horario: str | None = None
-    dia_semana: str | None = None
+    data_evento: str | None = Field(
+        default=None, description="Formato DD/MM/AAAA. Não pode ser no passado.", examples=["20/08/2030"]
+    )
+    horario: str | None = Field(default=None, description="Horário de início.", examples=["19:00"])
+    dia_semana: str | None = Field(
+        default=None, description="Dia da semana do evento.", examples=["Terça-feira"]
+    )
     periodo: Periodo | None = None
-    link: str | None = None
-    imagem: str | None = None
+    link: str | None = Field(default=None, description="Página do evento ou da inscrição.")
+    imagem: str | None = Field(
+        default=None,
+        description="Endereço da imagem. Para enviar um arquivo, use `POST /events/{event_id}/image`.",
+    )
     modalidade: str | None = None
     endereco: str | None = None
     cidade: str | None = None
     estado: str | None = None
-    status: EventoStatus | None = None
+    status: EventoStatus | None = Field(
+        default=None,
+        description=_STATUS,
+    )
 
     @field_validator("periodo")
     @classmethod
@@ -93,9 +122,9 @@ class EventoRead(EventoBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
-    slug: str
-    created_by: uuid.UUID | None = None
-    motivo_recusa: str | None = None
+    slug: str = Field(description="Nome do evento no endereço da página.", examples=["meetup-de-python"])
+    created_by: uuid.UUID | None = Field(default=None, description="Conta que criou o evento.")
+    motivo_recusa: str | None = Field(default=None, description="Preenchido quando o evento foi recusado.")
     created_at: datetime
     updated_at: datetime
 
@@ -114,7 +143,7 @@ class EventoRejectRequest(BaseModel):
 
 class EventoPage(BaseModel):
     items: list[EventoRead]
-    total: int
+    total: int = Field(description="Quantos eventos existem com esses filtros, somando todas as páginas.")
     page: int
     page_size: int
 
@@ -127,20 +156,20 @@ class EventoStats(BaseModel):
     total: int
     publicados: int
     rascunhos: int
-    noturno: int
-    diurno: int
+    noturno: int = Field(description="Eventos com o período `Noturno`.")
+    diurno: int = Field(description="Eventos com o período `Diurno`.")
 
 
 class EventoPublicStats(BaseModel):
     total_publicados: int
-    noturno: int
-    diurno: int
+    noturno: int = Field(description="Eventos com o período `Noturno`.")
+    diurno: int = Field(description="Eventos com o período `Diurno`.")
 
 
 class DiaSemanaCount(BaseModel):
     dia_semana: str
     total: int
-    percentual: float
+    percentual: float = Field(description="Parte do total de eventos, de 0 a 100.")
 
 
 class PeriodoCount(BaseModel):
@@ -167,18 +196,20 @@ class StatusCount(BaseModel):
 class TagCount(BaseModel):
     tag_id: uuid.UUID
     nome: str
-    cor: str
+    cor: str = Field(description="Cor em hexadecimal.", examples=["#2563eb"])
     total: int
 
 
 class MonthlyCount(BaseModel):
-    ano_mes: str
+    ano_mes: str = Field(description="Ano e mês do evento.")
     total: int
 
 
 class EventoMetrics(BaseModel):
     total_eventos: int
-    media_eventos_por_semana: float
+    media_eventos_por_semana: float = Field(
+        description="Total dividido pelas semanas entre o primeiro e o último evento."
+    )
     por_dia_semana: list[DiaSemanaCount]
     por_periodo: list[PeriodoCount]
     por_modalidade: list[ModalidadeCount]

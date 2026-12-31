@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.rbac.roles import Role
 from app.utils.validators import validar_idade_minima
@@ -15,7 +15,7 @@ class UserRoleRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: uuid.UUID
-    role: Role
+    role: Role = Field(description="Papel da conta.")
     created_at: datetime
     updated_at: datetime
     nome: str | None = None
@@ -35,7 +35,7 @@ class UserWithRole(BaseModel):
 
 
 class AssignRoleRequest(BaseModel):
-    role: Role
+    role: Role = Field(description="Novo papel da conta.")
 
 
 class UserProfileBase(BaseModel):
@@ -44,7 +44,11 @@ class UserProfileBase(BaseModel):
     github_username: str | None = None
     linkedin_url: str | None = None
     avatar_url: str | None = None
-    data_nascimento: date | None = None
+    data_nascimento: date | None = Field(
+        default=None,
+        description="Formato AAAA-MM-DD. É preciso ter 18 anos ou mais.",
+        examples=["1995-08-20"],
+    )
     genero: GeneroOpcao | None = None
     whatsapp: str | None = None
     cargo_atual: str | None = None
@@ -68,5 +72,5 @@ class UserProfileRead(UserProfileBase):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: uuid.UUID
-    provider: str | None = None
+    provider: str | None = Field(default=None, description="Como a conta entra: e-mail, GitHub ou Google.")
     updated_at: datetime
