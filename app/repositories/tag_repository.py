@@ -1,4 +1,5 @@
 import uuid
+from datetime import date
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,23 +69,16 @@ class TagRepository:
         return mapping
 
     async def get_top_tags(
-        self, *, limit: int = 10, date_from: str | None = None, date_to: str | None = None
+        self, *, limit: int = 10, date_from: date | None = None, date_to: date | None = None
     ) -> list[tuple[uuid.UUID, str, str, int]]:
         total = func.count(EventoTag.evento_id)
         stmt = select(Tag.id, Tag.nome, Tag.cor, total).join(EventoTag, EventoTag.tag_id == Tag.id)
         if date_from is not None or date_to is not None:
-            date_key = (
-                func.substr(Evento.data_evento, 7, 4)
-                + "-"
-                + func.substr(Evento.data_evento, 4, 2)
-                + "-"
-                + func.substr(Evento.data_evento, 1, 2)
-            )
             stmt = stmt.join(Evento, Evento.id == EventoTag.evento_id)
             if date_from is not None:
-                stmt = stmt.where(date_key >= date_from)
+                stmt = stmt.where(Evento.data_evento_date >= date_from)
             if date_to is not None:
-                stmt = stmt.where(date_key <= date_to)
+                stmt = stmt.where(Evento.data_evento_date <= date_to)
         stmt = stmt.group_by(Tag.id, Tag.nome, Tag.cor).order_by(total.desc()).limit(limit)
         result = await self.db.execute(stmt)
         return list(result.all())
