@@ -1,8 +1,8 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, Index, Text, UniqueConstraint, func
+from sqlalchemy import CheckConstraint, Computed, Date, DateTime, Index, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -26,6 +26,7 @@ class Evento(Base):
         UniqueConstraint("slug", name="eventos_slug_unique"),
         Index("idx_eventos_data", "data_evento"),
         Index("ix_eventos_status_data_evento", "status", "data_evento"),
+        Index("ix_eventos_status_data_evento_date", "status", "data_evento_date"),
         # Repetido no banco: igual ao idx_eventos_created_by.
         Index("ix_eventos_created_by", "created_by"),
     )
@@ -35,6 +36,17 @@ class Evento(Base):
     slug: Mapped[str] = mapped_column(Text, nullable=False, index=True)
     descricao: Mapped[str | None] = mapped_column(Text, nullable=True)
     data_evento: Mapped[str] = mapped_column(Text, nullable=False)
+    # Calculada pelo banco a partir de data_evento: a API nunca grava nela.
+    data_evento_date: Mapped[date | None] = mapped_column(
+        Date,
+        Computed(
+            "CASE WHEN data_evento ~ '^[0-9]{2}/[0-9]{2}/[0-9]{4}$' "
+            "THEN make_date(substr(data_evento, 7, 4)::int, substr(data_evento, 4, 2)::int, "
+            "substr(data_evento, 1, 2)::int) END",
+            persisted=True,
+        ),
+        nullable=True,
+    )
     horario: Mapped[str] = mapped_column(Text, nullable=False)
     dia_semana: Mapped[str] = mapped_column(Text, nullable=False)
     periodo: Mapped[str] = mapped_column(Text, nullable=False)
