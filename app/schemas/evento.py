@@ -12,6 +12,20 @@ EventoStatus = Literal["rascunho", "publicado", "arquivado", "em_analise", "recu
 EventoDateFilter = Literal["upcoming", "past"]
 
 _DATA_EVENTO_RE = re.compile(r"^\d{2}/\d{2}/\d{4}$")
+_DATA_EVENTO_GRAVACAO_RE = re.compile(r"[0-9]{2}/[0-9]{2}/[0-9]{4}")
+
+
+def _valida_data_para_gravar(value: str) -> str:
+    """Regras de quem cria ou edita. Ficam fora do EventoBase porque ele tambem e usado na
+    leitura, e um evento antigo com data ruim precisa continuar abrindo."""
+    if not _DATA_EVENTO_GRAVACAO_RE.fullmatch(value):
+        raise ValueError("data_evento deve estar no formato DD/MM/YYYY")
+    event_date = parse_event_date(value)
+    if event_date is None:
+        raise ValueError("data_evento não existe no calendário")
+    if event_date < date.today():
+        raise ValueError("data_evento não pode ser uma data no passado")
+    return value
 
 
 class EventoBase(BaseModel):
@@ -42,11 +56,8 @@ class EventoCreate(EventoBase):
 
     @field_validator("data_evento")
     @classmethod
-    def validate_data_evento_not_past(cls, value: str) -> str:
-        event_date = parse_event_date(value)
-        if event_date is not None and event_date < date.today():
-            raise ValueError("data_evento não pode ser uma data no passado")
-        return value
+    def validate_data_evento_para_gravar(cls, value: str) -> str:
+        return _valida_data_para_gravar(value)
 
 
 class EventoUpdate(BaseModel):
@@ -75,14 +86,7 @@ class EventoUpdate(BaseModel):
     @field_validator("data_evento")
     @classmethod
     def validate_data_evento(cls, value: str | None) -> str | None:
-        if value is None:
-            return value
-        if not _DATA_EVENTO_RE.match(value):
-            raise ValueError("data_evento deve estar no formato DD/MM/YYYY")
-        event_date = parse_event_date(value)
-        if event_date is not None and event_date < date.today():
-            raise ValueError("data_evento não pode ser uma data no passado")
-        return value
+        return value if value is None else _valida_data_para_gravar(value)
 
 
 class EventoRead(EventoBase):
