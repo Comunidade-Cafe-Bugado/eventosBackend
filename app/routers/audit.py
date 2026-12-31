@@ -13,18 +13,19 @@ from app.services.audit_service import AuditService
 router = APIRouter(prefix="/audit-logs", tags=["audit"])
 
 
-@router.get("", response_model=AuditLogPage)
+@router.get("", response_model=AuditLogPage, summary="Lista o histórico de alterações")
 async def list_audit_logs(
-    user_id: uuid.UUID | None = Query(default=None),
-    action: str | None = Query(default=None),
-    entity: str | None = Query(default=None),
-    date_from: datetime | None = Query(default=None),
-    date_to: datetime | None = Query(default=None),
-    page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=20, ge=1, le=100),
+    user_id: uuid.UUID | None = Query(default=None, description="Só as alterações feitas por esta conta."),
+    action: str | None = Query(default=None, description="`INSERT`, `UPDATE` ou `DELETE`."),
+    entity: str | None = Query(default=None, description="Tabela alterada, como `eventos`."),
+    date_from: datetime | None = Query(default=None, description="A partir desta data e hora."),
+    date_to: datetime | None = Query(default=None, description="Até esta data e hora."),
+    page: int = Query(default=1, ge=1, description="Página, a partir de 1."),
+    page_size: int = Query(default=20, ge=1, le=100, description="Registros por página."),
     _user=Depends(require_role(Role.SUPER_ADMIN, Role.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> AuditLogPage:
+    """Das mais recentes para as mais antigas."""
     service = AuditService(db)
     items, total = await service.get_audit_logs(
         user_id=user_id,
@@ -43,11 +44,12 @@ async def list_audit_logs(
     )
 
 
-@router.get("/users", response_model=list[AuditUser])
+@router.get("/users", response_model=list[AuditUser], summary="Lista quem aparece no histórico")
 async def list_audit_users(
     _user=Depends(require_role(Role.SUPER_ADMIN, Role.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ) -> list[AuditUser]:
+    """Serve para montar o filtro por pessoa."""
     service = AuditService(db)
     users = await service.get_audit_users()
     return [AuditUser(**u) for u in users]
